@@ -7,8 +7,9 @@ use Illuminate\Support\Facades\Crypt;
 
 class ClaveDigital extends Model
 {
-    public const DISPONIBLE = 1;
-    public const VENDIDA = 2;
+    public const DISPONIBLE = 1;   // Clave habilitada para la venta
+    public const VENDIDA = 2;      // Clave asignada a una compra
+    public const INVALIDADA = 3;   // Clave deshabilitada
 
     protected $table = 'claves_digitales';
 
@@ -27,12 +28,8 @@ class ClaveDigital extends Model
     ];
 
     // Nunca se serializa: evita exponer claves al devolver JSON
-    protected $hidden = [
-        'codigo_encriptado', 
-        'codigo_hash'
-        ];
+    protected $hidden = ['codigo_encriptado', 'codigo_hash'];
 
-    // Crea una clave lista para guardar a partir del texto plano
     public static function desdeCodigo(string $plano, array $datos = []): self
     {
         $limpio = strtoupper(trim($plano));
@@ -48,4 +45,22 @@ class ClaveDigital extends Model
     {
         return Crypt::decryptString($this->codigo_encriptado);
     }
+
+    public function scopeDisponibles($q)
+    {
+        return $q->where('estado', self::DISPONIBLE);
+    }
+
+    public static function etiquetaEstado(int $estado): string
+    {
+        return match ($estado) {
+            self::DISPONIBLE => 'Disponible',
+            self::VENDIDA => 'Vendida',
+            self::INVALIDADA => 'Invalidada',
+            default => 'Desconocido',
+        };
+    }
+
+    public function productoVariante() { return $this->belongsTo(ProductoVariante::class); }
+    public function sucursal() { return $this->belongsTo(Sucursal::class); }
 }
