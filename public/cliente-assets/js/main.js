@@ -561,6 +561,7 @@ function updateBadges() {
 
   map.forEach(({ selector, value }) => {
     document.querySelectorAll(selector).forEach(el => {
+      if (el.dataset.countSource === 'server') return;
       const previous = el.textContent.trim();
       el.textContent = value;
       el.dataset.count = value;

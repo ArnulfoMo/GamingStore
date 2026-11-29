@@ -43,27 +43,18 @@
             <div class="d-flex align-items-center gap-1 order-lg-3">
                 <div class="header-actions">
 
-                    <a class="icon-btn" href="#" aria-label="Lista de deseos" title="Lista de deseos">
+                    <a class="icon-btn" href="{{ route('lista-deseos.index') }}" aria-label="Lista de deseos" title="Lista de deseos">
                         <i class="far fa-heart"></i>
-                        <span class="icon-badge js-wishlist-count" data-count="0">0</span>
+                        <span class="icon-badge js-wishlist-count" data-count-source="server" data-count="{{ $cantidadDeseos }}">{{ $cantidadDeseos }}</span>
                     </a>
 
-                    <a class="icon-btn" href="#" aria-label="Carrito de compras" title="Carrito">
+                    <a class="icon-btn" href="{{ route('carrito.index') }}" aria-label="Carrito de compras" title="Carrito">
                         <i class="fas fa-cart-shopping"></i>
-                        <span class="icon-badge js-cart-count" data-count="0">0</span>
+                        <span class="icon-badge js-cart-count" data-count-source="server" data-count="{{ $cantidadCarrito }}">{{ $cantidadCarrito }}</span>
                     </a>
 
                     @auth
-                        @if (auth()->user()->isAdmin())
-                            <a class="icon-btn" href="{{ route('admin.index') }}" aria-label="Administración" title="Administración"><i class="fas fa-gauge" aria-hidden="true"></i></a>
-                        @elseif (auth()->user()->hasRole('operador'))
-                            <a class="icon-btn" href="{{ route('operador.index') }}" aria-label="Panel de operador" title="Panel de operador"><i class="fas fa-boxes-stacked" aria-hidden="true"></i></a>
-                        @endif
-                        <span class="small d-none d-sm-inline">{{ auth()->user()->name }}</span>
-                        <form method="POST" action="{{ route('logout') }}" class="d-inline-flex">
-                            @csrf
-                            <button class="icon-btn" type="submit" aria-label="Cerrar sesión" title="Cerrar sesión"><i class="fas fa-right-from-bracket" aria-hidden="true"></i></button>
-                        </form>
+                        @include('cliente.partials.cuenta-menu', ['usuario' => auth()->user()])
                     @else
                         <a class="icon-btn" href="{{ route('login') }}" aria-label="Iniciar sesión" title="Iniciar sesión">
                             <i class="far fa-user" aria-hidden="true"></i>
@@ -189,8 +180,8 @@
                     <li><a href="#">Sobre nosotros</a></li>
                     <li><a href="#">Contacto</a></li>
                     <li><a href="#">Preguntas frecuentes</a></li>
-                    <li><a href="#">Tu carrito</a></li>
-                    <li><a href="#">Lista de deseos</a></li>
+                    <li><a href="{{ route('carrito.index') }}">Tu carrito</a></li>
+                    <li><a href="{{ route('lista-deseos.index') }}">Lista de deseos</a></li>
                 </ul>
             </div>
 
@@ -218,7 +209,7 @@
 
                 <img src="{{ asset('cliente-assets/images/payments.svg') }}"
                      alt="Métodos de pago aceptados"
-                     style="max-width:300px;opacity:.9"
+                     style="width:100%;max-width:300px;opacity:.9"
                      class="mt-2">
             </div>
 

@@ -16,6 +16,7 @@ class DesarrolladorSeeder extends Seeder
             'The Coalition', 'Capcom', 'Square Enix', 'Larian Studios',
             'Avalanche Software', 'NetherRealm Studios', 'Team Cherry',
             'Motion Twin',
+            'Naughty Dog', 'Ubisoft Montreal',
         ] as $nombre) {
             DB::table('desarrolladores')->updateOrInsert(['nombre' => $nombre], []);
         }
