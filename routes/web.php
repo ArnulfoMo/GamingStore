@@ -1,17 +1,26 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClasificacionEsrbController;
 use App\Http\Controllers\DesarrolladorController;
 use App\Http\Controllers\DireccionController;
+use App\Http\Controllers\EdicionesController;
 use App\Http\Controllers\GeneroController;
 use App\Http\Controllers\PerfilController;
 use App\Http\Controllers\PlataformaController;
+use App\Http\Controllers\ProductoDetalleController;
+use App\Http\Controllers\ProductosController;
+use App\Http\Controllers\ProductosVariantesController;
+use App\Http\Controllers\PromocionesController;
 use App\Http\Controllers\UsuarioController;
+use App\Http\Controllers\VideojuegosController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'cliente.index')->name('inicio');
+Route::get('/', [CatalogoController::class, 'index'])->name('inicio');
+Route::get('/juegos/{productoId}', [CatalogoController::class, 'show'])->whereNumber('productoId')->name('tienda.videojuegos.show');
+Route::get('/productos/{producto}', [ProductoDetalleController::class, 'show'])->whereNumber('producto')->name('tienda.productos.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -40,6 +49,19 @@ Route::middleware('auth')->group(function () {
         Route::resource('generos', GeneroController::class)->parameters(['generos' => 'genero']);
         Route::resource('clasificaciones-esrb', ClasificacionEsrbController::class)->parameters(['clasificaciones-esrb' => 'clasificacion']);
         Route::resource('desarrolladores', DesarrolladorController::class)->parameters(['desarrolladores' => 'desarrollador']);
+
+        Route::resource('videojuegos', VideojuegosController::class)->except(['show']);
+        Route::resource('productos', ProductosController::class)->except(['show']);
+        Route::resource('ediciones', EdicionesController::class)->except(['show']);
+        Route::resource('variantes', ProductosVariantesController::class)->parameters(['variantes' => 'variante'])->except(['show']);
+        Route::resource('promociones', PromocionesController::class)->except(['show']);
+
+        Route::view('/inventario', 'admin.pendiente', ['titulo' => 'Inventario', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar y administrar las existencias de productos por sucursal.'])->name('inventario.index');
+        Route::view('/claves-digitales', 'admin.pendiente', ['titulo' => 'Claves digitales', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar las licencias y claves digitales de la tienda.'])->name('claves-digitales.index');
+        Route::view('/ventas', 'admin.pendiente', ['titulo' => 'Ventas', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar las ventas registradas en la tienda.'])->name('ventas.index');
+        Route::view('/envios', 'admin.pendiente', ['titulo' => 'Envíos', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar el estado de los envíos de la tienda.'])->name('envios.index');
+        Route::view('/facturas', 'admin.pendiente', ['titulo' => 'Facturas', 'modulo' => 'Reportes', 'descripcion' => 'Desde aquí puedes consultar las facturas emitidas por la tienda.'])->name('facturas.index');
+        Route::view('/reportes', 'admin.pendiente', ['titulo' => 'Reportes', 'modulo' => 'Reportes', 'descripcion' => 'Desde aquí puedes consultar la actividad y los resultados de Gaming Store.'])->name('reportes.index');
     });
 
     Route::middleware('role:administrador,operador')->prefix('operador')->name('operador.')->group(function () {

@@ -6,19 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 
 class Ediciones extends Model
 {
-    protected $table='Productos';
+    public $timestamps = false;
+    protected $table = 'ediciones';
+    protected $fillable = ['videojuego_id', 'nombre', 'descripcion'];
 
-    protected $fillable=[
-        'categoria_id',
-        'videojuego_id',
-        'nombre',
-        'descripcion',
-        
-    ];
-
-    public function Videojuegos()
+    public function videojuegos()
     {
-        return $this->belongsTo(Videojuegos::class);
+        return $this->belongsTo(Videojuegos::class, 'videojuego_id');
+    }
 
+    public function variantes()
+    {
+        return $this->hasMany(Producto_variantes::class, 'edicion_id');
     }
 }

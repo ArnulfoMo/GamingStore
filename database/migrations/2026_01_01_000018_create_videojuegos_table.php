@@ -17,7 +17,7 @@ return new class extends Migration
             $table->text('descripcion')->nullable();                   // TEXT NULL
             $table->string('portada', 255)->nullable();                // VARCHAR(255) NULL
             $table->string('trailer', 255)->nullable();                // VARCHAR(255) NULL
-            $table->json('requisitos_tecnicos')->nullable();           // JSON NULL
+            $table->text('requisitos_tecnicos')->nullable();           // TEXT NULL
             $table->date('fecha_lanzamiento')->nullable();             // DATE NULL
             $table->integer('es_preventa')->default(0);                // INT NN DEF 0
             $table->foreignId('clasificacion_esrb_id')

@@ -4,6 +4,9 @@
         ['route' => 'admin.usuarios.index', 'label' => 'Usuarios y roles', 'icon' => 'bi-people'],
         ['route' => 'admin.productos.index', 'label' => 'Productos', 'icon' => 'bi-box-seam'],
         ['route' => 'admin.videojuegos.index', 'label' => 'Videojuegos', 'icon' => 'bi-controller'],
+        ['route' => 'admin.ediciones.index', 'label' => 'Ediciones', 'icon' => 'bi-collection'],
+        ['route' => 'admin.variantes.index', 'label' => 'Variantes', 'icon' => 'bi-ui-checks'],
+        ['route' => 'admin.promociones.index', 'label' => 'Promociones', 'icon' => 'bi-percent'],
         ['route' => 'admin.categorias.index', 'label' => 'Categorías', 'icon' => 'bi-tags'],
         ['route' => 'admin.plataformas.index', 'label' => 'Plataformas', 'icon' => 'bi-display'],
         ['route' => 'admin.generos.index', 'label' => 'Géneros', 'icon' => 'bi-collection'],
@@ -14,7 +17,6 @@
         ['route' => 'admin.compras.index', 'label' => 'Compras', 'icon' => 'bi-bag'],
         ['route' => 'admin.ventas.index', 'label' => 'Ventas', 'icon' => 'bi-cart-check'],
         ['route' => 'admin.envios.index', 'label' => 'Envíos', 'icon' => 'bi-truck'],
-        ['route' => 'admin.promociones.index', 'label' => 'Promociones', 'icon' => 'bi-percent'],
         ['route' => 'admin.facturas.index', 'label' => 'Facturas', 'icon' => 'bi-receipt'],
         ['route' => 'admin.reportes.index', 'label' => 'Reportes', 'icon' => 'bi-bar-chart'],
     ];

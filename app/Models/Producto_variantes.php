@@ -5,34 +5,28 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 class Producto_variantes extends Model
-{  
-    
-    protected $table='Producto_variantes';
+{
+    public $timestamps = false;
+    protected $table = 'producto_variantes';
+    protected $fillable = ['producto_id', 'plataforma_id', 'edicion_id', 'sku', 'codigo_barras', 'nombre_variante', 'formato', 'precio', 'fecha_disponibilidad', 'activo'];
 
-    protected $fillable=[
-        'producto_id',
-        'plataforma_id',
-        'edicion_id',
-        'sku',
-        'codigo_barras',
-        
-    ];
-
-    public function Productos()
+    public function productos()
     {
-        return $this->belongsTo(Productos::class);
-
+        return $this->belongsTo(Productos::class, 'producto_id');
     }
 
-    public function Plataformas()
+    public function plataformas()
     {
-        return $this->belongsTo(Plataformas::class);
-
+        return $this->belongsTo(Plataformas::class, 'plataforma_id');
     }
 
-    public function Ediciones()
+    public function ediciones()
     {
-        return $this->belongsTo(Ediciones::class);
+        return $this->belongsTo(Ediciones::class, 'edicion_id');
+    }
 
+    public function promociones()
+    {
+        return $this->belongsToMany(Promociones::class, 'promocion_productos', 'producto_variante_id', 'promocion_id');
     }
 }

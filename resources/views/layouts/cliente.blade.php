@@ -14,7 +14,7 @@
     <!-- Fuentes -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Bootstrap y Font Awesome -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -31,13 +31,12 @@
 
 <div class="scroll-progress" aria-hidden="true"></div>
 
-<!-- Navbar -->
 <header class="site-header">
     <nav class="navbar navbar-expand-lg">
         <div class="container">
-
-            <a class="navbar-brand" href="{{ url('/') }}">
-                <img src="{{ asset('cliente-assets/images/logo.svg') }}" alt="Gaming Store">
+            <a class="navbar-brand gaming-brand" href="{{ route('inicio') }}" aria-label="Gaming Store, volver al inicio">
+                <img src="{{ asset('cliente-assets/images/logo-pixel.png') }}" alt="" width="42" height="42">
+                <span>GAMING<span>STORE</span></span>
             </a>
 
             <div class="d-flex align-items-center gap-1 order-lg-3">
@@ -76,51 +75,19 @@
 
             <div class="collapse navbar-collapse order-lg-2" id="mainNav">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->is('/') ? 'active' : '' }}" href="{{ url('/') }}">
-                            Inicio
-                        </a>
-                    </li>
-
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle {{ request()->is('categorias*') ? 'active' : '' }}"
-                        href="#" role="button" data-bs-toggle="dropdown">
-                            Categorías
-                        </a>
-                        <ul class="dropdown-menu js-category-menu"></ul>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->is('productos*') ? 'active' : '' }}" href="#">
-                            Productos
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->is('nosotros') ? 'active' : '' }}" href="#">
-                            Nosotros
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->is('contacto') ? 'active' : '' }}" href="#">
-                            Contacto
-                        </a>
-                    </li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('inicio') }}">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('inicio') }}#catalogo">Videojuegos</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('inicio') }}#productos">Productos</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['ofertas' => 1]) }}#catalogo">Ofertas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['nuevos' => 1]) }}#catalogo">Novedades</a></li>
                 </ul>
 
-                <form class="header-search me-lg-3" role="search">
-                    <input type="search"
-                           placeholder="Buscar videojuegos, consolas, accesorios…"
-                           aria-label="Buscar productos"
-                           autocomplete="off">
-
+                <form class="header-search me-lg-3" role="search" action="{{ route('inicio') }}" method="GET" id="gamingSearchForm">
+                    <input id="catalogSearch" name="q" type="search" value="{{ request('q') }}"
+                           placeholder="Buscar videojuegos, consolas, accesorios…" aria-label="Buscar productos" autocomplete="off">
                     <button type="submit" aria-label="Buscar">
                         <i class="fas fa-magnifying-glass"></i>
                     </button>
-
-                    <div class="search-suggestions"></div>
                 </form>
             </div>
 
@@ -142,7 +109,7 @@
         <div class="row g-4">
 
             <div class="col-lg-4 col-md-6">
-                <img src="{{ asset('cliente-assets/images/logo.svg') }}"
+                <img src="{{ asset('cliente-assets/images/logo-pixel.png') }}"
                      alt="Gaming Store"
                      style="height:48px"
                      class="mb-3">
@@ -237,10 +204,7 @@
 
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{{ asset('cliente-assets/js/data.js') }}"></script>
-<script src="{{ asset('cliente-assets/js/main.js') }}"></script>
-<script src="{{ asset('cliente-assets/js/home.js') }}"></script>
-<script src="{{ asset('cliente-assets/js/gaming.js') }}"></script>
+<script src="{{ asset('cliente-assets/js/gaming.js') }}?v={{ filemtime(public_path('cliente-assets/js/gaming.js')) }}"></script>
 
 @stack('scripts')
 

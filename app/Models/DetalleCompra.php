@@ -24,10 +24,7 @@ class DetalleCompra extends Model
     }
 
     public function productoVariante()
-{
-    return $this->belongsTo(
-        ProductoVarianteCompra::class,
-        'producto_variante_id'
-    );
-}
+    {
+        return $this->belongsTo(ProductoVarianteCompra::class, 'producto_variante_id');
+    }
 }

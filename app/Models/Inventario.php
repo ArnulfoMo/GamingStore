@@ -19,6 +19,7 @@ class Inventario extends Model
 
     public function sucursal() { return $this->belongsTo(Sucursal::class); }
     public function estanteria() { return $this->belongsTo(Estanteria::class); }
+    public function productoVariante() { return $this->belongsTo(ProductoVarianteCompra::class, 'producto_variante_id'); }
 
     public function scopeBajoMinimo($q) { return $q->whereColumn('stock', '<=', 'stock_minimo'); }
 }

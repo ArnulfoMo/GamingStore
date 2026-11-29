@@ -32,7 +32,8 @@ Route::middleware(['auth', 'admin'])
     
         // Módulo de compras
         Route::resource('compras', CompraController::class)
-        ->names('compras');
+        ->names('compras')
+        ->except(['destroy']);
 
         Route::post('compras/{compra}/confirmar', [CompraController::class, 'confirmar'])
         ->name('compras.confirmar');
