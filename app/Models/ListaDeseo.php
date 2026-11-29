@@ -8,7 +8,7 @@ class ListaDeseo extends Model
 {
     protected $table = 'lista_deseos';
 
-    const UPDATE_AT =null;
+    const UPDATED_AT =null;
 
     protected $fillable = [
         'usuario_id', 
