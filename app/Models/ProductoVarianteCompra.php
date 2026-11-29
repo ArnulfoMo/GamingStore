@@ -14,4 +14,14 @@ class ProductoVarianteCompra extends Model
     {
         return $this->belongsTo(Productos::class, 'producto_id');
     }
+
+    public function detallesCompra()
+    {
+        return $this->hasMany(DetalleCompra::class, 'producto_variante_id');
+    }
+
+    public function inventarios()
+    {
+        return $this->hasMany(Inventario::class, 'producto_variante_id');
+    }
 }

@@ -30,6 +30,7 @@ class DatabaseSeeder extends Seeder
             MetodoPagoSeeder::class,
             VideojuegoSeeder::class,
             ProductoSeeder::class,
+            ConsolaSeeder::class,
             EdicionSeeder::class,
             ProductoVarianteSeeder::class,
             PromocionSeeder::class,

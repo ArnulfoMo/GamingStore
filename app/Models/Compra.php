@@ -57,8 +57,8 @@ class Compra extends Model
         };
     }
 
-    public function proveedor() { return $this->belongsTo(Proveedor::class); }
-    public function sucursal() { return $this->belongsTo(Sucursal::class); }
-    public function empleado() { return $this->belongsTo(Empleado::class); }
-    public function detalles() { return $this->hasMany(DetalleCompra::class); }
+    public function proveedor() { return $this->belongsTo(Proveedor::class, 'proveedor_id'); }
+    public function sucursal() { return $this->belongsTo(Sucursal::class, 'sucursal_id'); }
+    public function empleado() { return $this->belongsTo(Empleado::class, 'empleado_id'); }
+    public function detalles() { return $this->hasMany(DetalleCompra::class, 'compra_id'); }
 }

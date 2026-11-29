@@ -72,5 +72,7 @@ class ProductoSeeder extends Seeder
                 ],
             );
         }
+
+        $this->call(ProductoImagenSeeder::class);
     }
 }

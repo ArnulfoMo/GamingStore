@@ -42,6 +42,25 @@ class VideojuegoSeeder extends Seeder
 
     public function run(): void
     {
+        $portadas = [
+            'Grand Theft Auto VI' => 'juegos/gta-vi/portada.webp',
+            'Hollow Knight: Silksong' => 'juegos/silksong/portada.jpg',
+            'The Legend of Zelda: Ocarina of Time' => 'juegos/ocarina-of-time/portada.jpg',
+            'The Legend of Zelda: Tears of the Kingdom' => 'juegos/zelda-totk/portada.jpg',
+            'Elden Ring' => 'juegos/elden-ring/portada.avif',
+            'God of War Ragnarök' => 'juegos/god-of-war-ragnarok/portada.avif',
+            'Cyberpunk 2077' => 'juegos/cyberpunk-2077/portada.jpg',
+        ];
+
+        $trailers = [
+            'Grand Theft Auto VI' => 'https://www.youtube.com/watch?v=QdBZY2fkU-0',
+            'Hollow Knight: Silksong' => 'https://www.youtube.com/watch?v=6XGeJwsUP9c',
+            'The Legend of Zelda: Ocarina of Time' => 'https://www.youtube.com/watch?v=8v8eDMh1o3g',
+            'The Legend of Zelda: Tears of the Kingdom' => 'https://www.youtube.com/watch?v=uHGShqcAHlQ',
+            'Elden Ring' => 'https://www.youtube.com/watch?v=qqiC88f9ogU',
+            'God of War Ragnarök' => 'https://www.youtube.com/watch?v=EE-4GvjKcfs',
+        ];
+
         foreach (self::GAMES as $game) {
             $ratingId = DB::table('clasificaciones_esrb')->where('codigo', $game['esrb'])->value('id');
 
@@ -49,8 +68,8 @@ class VideojuegoSeeder extends Seeder
                 ['nombre' => $game['nombre']],
                 [
                     'descripcion' => $game['descripcion'],
-                    'portada' => null,
-                    'trailer' => null,
+                    'portada' => $portadas[$game['nombre']] ?? null,
+                    'trailer' => $trailers[$game['nombre']] ?? null,
                     'requisitos_tecnicos' => null,
                     'fecha_lanzamiento' => $game['fecha'],
                     'es_preventa' => 0,
@@ -82,5 +101,7 @@ class VideojuegoSeeder extends Seeder
                 );
             }
         }
+
+        $this->call(VideojuegoMediaSeeder::class);
     }
 }

@@ -5,30 +5,23 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 class Productos extends Model
-{   
-    
-    protected $table='Productos';
-    protected $fillable=[
-        'categoria_id',
-        'videojuego_id',
-        'nombre',
-        'descripcion',
-        'imagen',
-        'activo',
-        
-    ];
+{
+    public $timestamps = false;
+    protected $table = 'productos';
+    protected $fillable = ['categoria_id', 'videojuego_id', 'nombre', 'descripcion', 'imagen', 'activo'];
 
-    public function Categorias()
+    public function categorias()
     {
-        return $this->belongsTo(Categorias::class);
-
+        return $this->belongsTo(Categorias::class, 'categoria_id');
     }
 
-    public function Videojuegos()
+    public function videojuegos()
     {
-        return $this->belongsTo(Videojuegos::class);
+        return $this->belongsTo(Videojuegos::class, 'videojuego_id');
+    }
 
-    }    
-        
-
+    public function variantes()
+    {
+        return $this->hasMany(Producto_variantes::class, 'producto_id');
+    }
 }

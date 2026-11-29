@@ -1,0 +1,20 @@
+@extends('layouts.admin')
+@section('titulo', 'Agregar variante')
+@section('page-title', 'Agregar variante')
+@section('contenido')
+<div class="card border"><div class="card-body">
+<form method="POST" action="{{ route('admin.variantes.store') }}">@csrf
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Producto</label><select name="producto_id" required class="form-select"><option value="">Seleccionar</option>@foreach ($productos as $producto)<option value="{{ $producto->id }}" @selected(old('producto_id') == $producto->id)>{{ $producto->nombre }}</option>@endforeach</select>@error('producto_id')<div class="text-danger">{{ $message }}</div>@enderror</div>
+        <div class="col-md-6"><label class="form-label">Plataforma (opcional)</label><select name="plataforma_id" class="form-select"><option value="">No aplica</option>@foreach ($plataformas as $plataforma)<option value="{{ $plataforma->id }}">{{ $plataforma->nombre }}</option>@endforeach</select></div>
+        <div class="col-md-6"><label class="form-label">Edición (opcional)</label><select name="edicion_id" class="form-select"><option value="">No aplica</option>@foreach ($ediciones as $edicion)<option value="{{ $edicion->id }}">{{ $edicion->videojuego }} · {{ $edicion->nombre }}</option>@endforeach</select></div>
+        <div class="col-md-6"><label class="form-label">Nombre de variante</label><input name="nombre_variante" maxlength="150" class="form-control" value="{{ old('nombre_variante') }}"></div>
+        <div class="col-md-4"><label class="form-label">Formato</label><select name="formato" required class="form-select"><option value="1">Físico</option><option value="2">Digital / virtual</option></select></div>
+        <div class="col-md-4"><label class="form-label">Precio (L)</label><input name="precio" type="number" min="0" step="0.01" required class="form-control" value="{{ old('precio') }}"></div>
+        <div class="col-md-4"><label class="form-label">Disponible desde</label><input name="fecha_disponibilidad" type="date" class="form-control"></div>
+        <div class="col-md-6"><label class="form-label">SKU (opcional)</label><input name="sku" maxlength="80" class="form-control" value="{{ old('sku') }}"><small>Si se deja vacío se genera uno.</small></div>
+        <div class="col-md-6"><label class="form-label">Código de barras</label><input name="codigo_barras" maxlength="100" class="form-control" value="{{ old('codigo_barras') }}"></div>
+        <div class="col-12"><label class="form-label">Estado</label><select name="activo" class="form-select"><option value="1">Activa</option><option value="0">Inactiva</option></select></div>
+    </div><div class="mt-4"><button class="btn btn-primary">Guardar variante</button> <a class="btn btn-outline-secondary" href="{{ route('admin.variantes.index') }}">Cancelar</a></div>
+</form></div></div>
+@endsection
