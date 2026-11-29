@@ -1,50 +1,30 @@
 @extends('layouts.admin')
 
+@section('titulo', 'Detalle de proveedor')
+@section('page-title', 'Detalle de proveedor')
+
 @section('contenido')
-<div class="container-fluid px-4">
-
-    <h1 class="mt-4">Detalles del proveedor</h1>
-
-    <ol class="breadcrumb mb-4">
-        <li class="breadcrumb-item">
-            <a href="{{ route('admin.proveedores.index') }}">Proveedores</a>
-        </li>
-        <li class="breadcrumb-item active">Detalles</li>
-    </ol>
-
-    <div class="card mb-4">
-        <div class="card-header">
-            Información del proveedor
-        </div>
-
-        <div class="card-body">
-
-            <p><strong>Nombre:</strong> {{ $proveedor->nombre }}</p>
-            <p><strong>RTN:</strong> {{ $proveedor->rtn ?? 'No registrado' }}</p>
-            <p><strong>Contacto:</strong> {{ $proveedor->contacto ?? 'No registrado' }}</p>
-            <p><strong>Teléfono:</strong> {{ $proveedor->telefono ?? 'No registrado' }}</p>
-            <p><strong>Correo:</strong> {{ $proveedor->correo ?? 'No registrado' }}</p>
-            <p><strong>Dirección:</strong> {{ $proveedor->direccion ?? 'No registrada' }}</p>
-
-            <p>
-                <strong>Estado:</strong>
-                @if($proveedor->activo)
-                    <span class="badge bg-success">Activo</span>
-                @else
-                    <span class="badge bg-secondary">Inactivo</span>
-                @endif
-            </p>
-
-            <a href="{{ route('admin.proveedores.edit', $proveedor) }}"
-               class="btn btn-warning">
-                Editar
-            </a>
-
-            <a href="{{ route('admin.proveedores.index') }}"
-               class="btn btn-secondary">
-                Volver al listado
-            </a>
-
+<div class="card">
+    <div class="card-body">
+        <dl class="row text-break">
+            <dt class="col-sm-4">Nombre</dt>
+            <dd class="col-sm-8">{{ $proveedor->nombre }}</dd>
+            <dt class="col-sm-4">RTN</dt>
+            <dd class="col-sm-8">{{ $proveedor->rtn ?? 'No registrado' }}</dd>
+            <dt class="col-sm-4">Contacto</dt>
+            <dd class="col-sm-8">{{ $proveedor->contacto ?? 'No registrado' }}</dd>
+            <dt class="col-sm-4">Teléfono</dt>
+            <dd class="col-sm-8">{{ $proveedor->telefono ?? 'No registrado' }}</dd>
+            <dt class="col-sm-4">Correo</dt>
+            <dd class="col-sm-8">{{ $proveedor->correo ?? 'No registrado' }}</dd>
+            <dt class="col-sm-4">Dirección</dt>
+            <dd class="col-sm-8">{{ $proveedor->direccion ?? 'No registrada' }}</dd>
+            <dt class="col-sm-4">Estado</dt>
+            <dd class="col-sm-8">{{ $proveedor->activo ? 'Activo' : 'Inactivo' }}</dd>
+        </dl>
+        <div class="d-flex flex-wrap justify-content-end gap-2">
+            <a href="{{ route('admin.proveedores.index') }}" class="btn btn-outline-light">Volver</a>
+            <a href="{{ route('admin.proveedores.edit', $proveedor) }}" class="btn btn-primary">Editar</a>
         </div>
     </div>
 </div>

@@ -1,0 +1,16 @@
+@extends('layouts.admin')
+
+@section('titulo', 'Compras')
+@section('page-title', 'Compras')
+
+@section('page-actions')
+<a href="{{ route('admin.compras.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nueva compra</a>
+@endsection
+
+@section('contenido')
+<div class="card">
+    <div class="card-body">
+        @include('admin.compras.partials.tabla')
+    </div>
+</div>
+@endsection
