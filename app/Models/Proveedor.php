@@ -9,13 +9,17 @@ class Proveedor extends Model
     protected $table = 'proveedores';
 
     protected $fillable = [
-        'nombre', 
-        'rtn', 
-        'contacto', 
-        'telefono', 
-        'correo', 
-        'direccion', 
-        'activo'];
+        'nombre',
+        'rtn',
+        'contacto',
+        'telefono',
+        'correo',
+        'direccion',
+        'activo'
+    ];
 
-    public function compras() { return $this->hasMany(Compra::class); }
+    public function compras()
+    {
+        return $this->hasMany(Compra::class);
+    }
 }
