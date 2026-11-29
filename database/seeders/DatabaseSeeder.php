@@ -13,9 +13,13 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             AdminUserSeeder::class,
+            UserSeeder::class,
             TiendaSeeder::class,
             DireccionSeeder::class,
+            UsuarioDireccionSeeder::class,
             SucursalSeeder::class,
+            EstanteriaSeeder::class,
+            EmpleadoSeeder::class,
             PlataformaSeeder::class,
             GeneroSeeder::class,
             ClasificacionEsrbSeeder::class,
@@ -28,6 +32,17 @@ class DatabaseSeeder extends Seeder
             ProductoSeeder::class,
             EdicionSeeder::class,
             ProductoVarianteSeeder::class,
+            PromocionSeeder::class,
+            CompraSeeder::class,
+            VentaSeeder::class,
+            PagoSeeder::class,
+            InventarioSeeder::class,
+            ClaveDigitalSeeder::class,
+            CarritoSeeder::class,
+            ListaDeseoSeeder::class,
+            RangoFacturacionSeeder::class,
+            FacturaSeeder::class,
+            EnvioSeeder::class,
         ]);
     }
 }

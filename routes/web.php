@@ -48,3 +48,4 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/checkout.php';
+require __DIR__.'/rutas_Integrante3.php';

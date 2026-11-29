@@ -27,5 +27,17 @@ class SucursalSeeder extends Seeder
                 ['direccion_id' => $direccionId, 'telefono' => null, 'activo' => 1],
             );
         }
+
+        $tiendas = DB::table('tiendas')->whereIn('nombre_tienda', array_keys(DireccionSeeder::LOCALES))->orderBy('id')->get();
+
+        foreach ($tiendas as $tienda) {
+            $direccion = DireccionSeeder::LOCALES[$tienda->nombre_tienda];
+            $direccionId = DB::table('direcciones')->where('ciudad', $direccion['ciudad'])->where('calle', $direccion['calle'])->value('id');
+
+            DB::table('sucursales')->updateOrInsert(
+                ['tienda_id' => $tienda->id, 'nombre' => $tienda->nombre_tienda.' - Principal'],
+                ['direccion_id' => $direccionId, 'telefono' => $tienda->telefono, 'activo' => 1],
+            );
+        }
     }
 }

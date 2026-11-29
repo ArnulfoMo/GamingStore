@@ -13,6 +13,7 @@ class GeneroSeeder extends Seeder
             'Acción', 'Aventura', 'RPG', 'Mundo abierto', 'Disparos', 'Plataformas',
             'Carreras', 'Deportes', 'Lucha', 'Terror', 'Estrategia', 'Familiar',
             'Roguelike', 'Metroidvania',
+            'Simulación', 'Puzles', 'Musical', 'Novela visual', 'Supervivencia', 'Party',
         ] as $nombre) {
             DB::table('generos')->updateOrInsert(
                 ['nombre' => $nombre],
