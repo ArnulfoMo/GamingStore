@@ -42,7 +42,7 @@
                             <strong class="launch-price">Desde L {{ number_format((float)$juego->precio, 2) }}</strong>
                             <div class="launch-actions">
                                 <a class="btn btn-brand" href="{{ route('tienda.videojuegos.show', $juego->id) }}">Ver juego <span aria-hidden="true">↗</span></a>
-                                @if($juego->tiene_fisico)
+                                @if(file_exists(public_path('modelos3d/'.\Illuminate\Support\Str::slug($juego->nombre).'.html')))
                                     <a class="launch-model-link" href="{{ asset('modelos3d/'.\Illuminate\Support\Str::slug($juego->nombre).'.html') }}">Formato físico: Modelo 3D</a>
                                 @endif
                             </div>
