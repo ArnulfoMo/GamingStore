@@ -43,14 +43,14 @@
             <div class="d-flex align-items-center gap-1 order-lg-3">
                 <div class="header-actions">
 
-                    <a class="icon-btn" href="#" aria-label="Lista de deseos" title="Lista de deseos">
+                    <a class="icon-btn" href="{{ route('lista-deseos.index') }}" aria-label="Lista de deseos" title="Lista de deseos">
                         <i class="far fa-heart"></i>
-                        <span class="icon-badge js-wishlist-count" data-count="0">0</span>
+                        <span class="icon-badge js-wishlist-count" data-count-source="server" data-count="{{ $cantidadDeseos }}">{{ $cantidadDeseos }}</span>
                     </a>
 
-                    <a class="icon-btn" href="#" aria-label="Carrito de compras" title="Carrito">
+                    <a class="icon-btn" href="{{ route('carrito.index') }}" aria-label="Carrito de compras" title="Carrito">
                         <i class="fas fa-cart-shopping"></i>
-                        <span class="icon-badge js-cart-count" data-count="0">0</span>
+                        <span class="icon-badge js-cart-count" data-count-source="server" data-count="{{ $cantidadCarrito }}">{{ $cantidadCarrito }}</span>
                     </a>
 
                     @auth
@@ -180,8 +180,8 @@
                     <li><a href="#">Sobre nosotros</a></li>
                     <li><a href="#">Contacto</a></li>
                     <li><a href="#">Preguntas frecuentes</a></li>
-                    <li><a href="#">Tu carrito</a></li>
-                    <li><a href="#">Lista de deseos</a></li>
+                    <li><a href="{{ route('carrito.index') }}">Tu carrito</a></li>
+                    <li><a href="{{ route('lista-deseos.index') }}">Lista de deseos</a></li>
                 </ul>
             </div>
 

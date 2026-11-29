@@ -46,3 +46,5 @@ Route::middleware('auth')->group(function () {
         Route::view('/', 'operador.index')->name('index');
     });
 });
+
+require __DIR__.'/checkout.php';

@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Carrito;
+use App\Models\ListaDeseo;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +22,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        View::composer('layouts.cliente', function ($vista) {
+            $usuario = auth()->user();
+            $cantidadCarrito = 0;
+            $cantidadDeseos = 0;
+
+            if ($usuario) {
+                $carrito = Carrito::where('usuario_id', $usuario->id)->where('estado', 1)->first();
+                $cantidadCarrito = $carrito ? (int) $carrito->detalles()->sum('cantidad') : 0;
+                $cantidadDeseos = ListaDeseo::where('usuario_id', $usuario->id)->count();
+            }
+
+            $vista->with(compact('cantidadCarrito', 'cantidadDeseos'));
+        });
     }
 }
