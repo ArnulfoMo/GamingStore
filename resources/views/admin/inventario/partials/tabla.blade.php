@@ -79,4 +79,4 @@
     </table>
 </div>
 
-{{ $inventario->links() }}
+{{ $inventario->links('pagination::bootstrap-5') }}

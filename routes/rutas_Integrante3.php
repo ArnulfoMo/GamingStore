@@ -8,6 +8,7 @@ use App\Http\Controllers\EstanteriaController;
 use App\Http\Controllers\EmpleadoController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\ClaveDigitalController;
 
 Route::middleware(['auth', 'admin'])
     ->prefix('admin')
@@ -44,7 +45,11 @@ Route::middleware(['auth', 'admin'])
         ->name('compras.cancelar');
 
         // Módulo de inventario físico
-        Route::resource('inventario', InventarioController::class)
-        ->only(['index', 'update'])
-        ->parameters(['inventario' => 'inventario']);
+        Route::resource('inventario', InventarioController::class)->only(['index', 'update'])->parameters(['inventario' => 'inventario']);
+
+        // Módulo de claves digitales
+        Route::resource('claves-digitales', ClaveDigitalController::class)->only(['index', 'store'])->parameters(['claves-digitales' => 'clave']);
+
+        Route::patch('claves-digitales/{clave}/estado', [ClaveDigitalController::class, 'estado'])->name('claves-digitales.estado');
+        
         });

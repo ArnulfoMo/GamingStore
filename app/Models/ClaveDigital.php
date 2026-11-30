@@ -61,6 +61,7 @@ class ClaveDigital extends Model
         };
     }
 
+    public function detalleVenta() { return $this->belongsTo(DetalleVenta::class, 'venta_detalle_id'); }
     public function productoVariante() { return $this->belongsTo(ProductoVarianteCompra::class, 'producto_variante_id'); }
     public function sucursal() { return $this->belongsTo(Sucursal::class); }
 }
