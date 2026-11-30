@@ -63,7 +63,7 @@
 
         <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
             <a href="{{ route('admin.compras.index') }}" class="btn btn-outline-light">Volver</a>
-            @if ($compra->estado == Compra::PENDIENTE)
+            @if ($compra->estado == Compra::PENDIENTE && auth()->user()->isAdmin())
                 <a href="{{ route('admin.compras.edit', $compra) }}" class="btn btn-primary">Editar</a>
             @endif
         </div>

@@ -14,6 +14,7 @@
     </div>
 @endif
 
+@if (auth()->user()->isAdmin())
 <div class="card mb-4">
     <div class="card-body">
         <h2 class="h5">Cargar lote de claves</h2>
@@ -59,6 +60,7 @@
         </form>
     </div>
 </div>
+@endif
 
 <div class="card mb-4">
     <div class="card-body">

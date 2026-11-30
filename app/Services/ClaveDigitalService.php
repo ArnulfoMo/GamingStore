@@ -9,16 +9,27 @@ use App\Models\Sucursal;
 use DomainException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Builder;
 
 class ClaveDigitalService
 {
     /** Formato válido de una clave ya normalizada (mayúsculas, números y guiones). */
     private const PATRON = '/^[A-Z0-9\-]{5,100}$/';
 
-    
+    /**
+     * Estados de venta que permiten ver la licencia (confirmar con el integrante 4).
+     * Según los seeders: 2, 3 y 4 son ventas válidas.
+     */
     public const ESTADOS_VENTA_ENTREGABLES = [2, 3, 4];
 
-    
+    /* ---------------------------------------------------------------
+     |  Carga masiva
+     * ------------------------------------------------------------- */
+
+    /**
+     * Carga un lote de claves para una variante digital en una sucursal.
+     * Devuelve un resumen; no devuelve los códigos.
+     */
     public function cargarLote(int $varianteId, int $sucursalId, string|array $entrada): array
     {
         $variante = ProductoVarianteCompra::find($varianteId);
@@ -94,6 +105,7 @@ class ClaveDigitalService
         ];
     }
 
+    /** Separa por saltos de línea, comas, punto y coma o espacios. */
     private function extraerCodigos(string|array $entrada): array
     {
         $texto = is_array($entrada) ? implode("\n", $entrada) : $entrada;
@@ -101,7 +113,9 @@ class ClaveDigitalService
         return preg_split('/[\s,;]+/', $texto, -1, PREG_SPLIT_NO_EMPTY);
     }
 
-    
+    /* ---------------------------------------------------------------
+     |  Servicios para el checkout
+     * ------------------------------------------------------------- */
 
     public function disponibles(int $varianteId, int $sucursalId): int
     {
@@ -111,7 +125,11 @@ class ClaveDigitalService
             ->count();
     }
 
-    
+    /**
+     * Reserva $cantidad claves para un detalle de venta.
+     * Debe llamarse DENTRO de la transacción del checkout: si algo falla después,
+     * el rollback devuelve las claves a "Disponible" automáticamente.
+     */
     public function asignar(int $varianteId, int $sucursalId, int $detalleVentaId, int $cantidad = 1): Collection
     {
         if ($cantidad < 1) {
@@ -163,18 +181,49 @@ class ClaveDigitalService
             ]);
     }
 
+        /* ---------------------------------------------------------------
+     |  Bóveda del cliente
+     * ------------------------------------------------------------- */
 
-    /** Licencias pagadas y habilitadas de un usuario. Los códigos nunca se serializan. */
-    public function licenciasDeUsuario(int $usuarioId): Collection
+    /** Consulta base: licencias vendidas, con pago aprobado y venta habilitada, de UN usuario. */
+    private function consultaLicencias(int $usuarioId): Builder
     {
-        return ClaveDigital::with('productoVariante.producto')
+        return ClaveDigital::query()
             ->where('estado', ClaveDigital::VENDIDA)
             ->whereHas('detalleVenta.venta', function ($venta) use ($usuarioId) {
                 $venta->where('usuario_id', $usuarioId)
                     ->whereIn('estado', self::ESTADOS_VENTA_ENTREGABLES)
                     ->whereHas('pagos', fn ($pago) => $pago->where('estado', Pago::APROBADO));
-            })
+            });
+    }
+
+    /** Listado de la bóveda. NO selecciona el código cifrado. */
+    public function licenciasDeUsuario(int $usuarioId): Collection
+    {
+        return $this->consultaLicencias($usuarioId)
+            ->select(['id', 'producto_variante_id', 'sucursal_id', 'venta_detalle_id', 'estado', 'fecha_venta', 'revelada_at'])
+            ->with(['productoVariante.producto', 'productoVariante.plataforma'])
             ->orderByDesc('fecha_venta')
+            ->orderByDesc('id')
             ->get();
+    }
+
+    /**
+     * Descifra una licencia SOLO si es del usuario, está pagada y habilitada.
+     * Registra la primera revelación.
+     */
+    public function revelar(int $usuarioId, int $claveId): string
+    {
+        $clave = $this->consultaLicencias($usuarioId)->whereKey($claveId)->first();
+
+        if (! $clave) {
+            throw new DomainException('La licencia no existe o no está habilitada.');
+        }
+
+        if ($clave->revelada_at === null) {
+            ClaveDigital::whereKey($clave->id)->whereNull('revelada_at')->update(['revelada_at' => now()]);
+        }
+
+        return $clave->descifrar();
     }
 }

@@ -9,6 +9,7 @@ use App\Models\Estanteria;
 use App\Models\Inventario;
 use App\Models\Sucursal;
 use Illuminate\Http\Request;
+use App\Support\AlcanceSucursal;
 
 class InventarioController extends Controller
 {
@@ -18,7 +19,8 @@ class InventarioController extends Controller
     public function index(Request $request)
     {
         $buscar = trim((string) $request->query('q'));
-        $sucursalId = $request->integer('sucursal_id');
+        $alcance = AlcanceSucursal::de($request->user());
+        $sucursalId = $alcance ?? $request->integer('sucursal_id');   
         $soloAlertas = $request->boolean('alertas');
         $like = '%'.addcslashes($buscar, '%_\\').'%';
 
@@ -38,16 +40,16 @@ class InventarioController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $totalAlertas = Inventario::bajoMinimo()->count();
+        $totalAlertas = Inventario::bajoMinimo()->when($alcance, fn ($q) => $q->where('sucursal_id', $alcance))->count();
 
-        $sucursales = Sucursal::orderBy('nombre')->get();
+        $sucursales = Sucursal::when($alcance, fn ($q) => $q->whereKey($alcance))->orderBy('nombre')->get();
 
         // Estanterías activas agrupadas por sucursal, para el selector de cada fila
         $estanterias = Estanteria::where('activo', 1)->orderBy('codigo')->get()->groupBy('sucursal_id');
 
         // Últimas entradas por compras recibidas (solo productos físicos)
         $entradas = DetalleCompra::with(['productoVariante.producto', 'compra.sucursal'])
-            ->whereHas('compra', fn ($q) => $q->where('estado', Compra::RECIBIDA))
+            ->whereHas('compra', fn ($q) => $q->where('estado', Compra::RECIBIDA)->when($alcance, fn ($c) => $c->where('sucursal_id', $alcance)))
             ->whereHas('productoVariante', fn ($q) => $q->where('formato', 1))
             ->orderByDesc('id')
             ->limit(8)

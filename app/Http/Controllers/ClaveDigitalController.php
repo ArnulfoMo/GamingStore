@@ -10,6 +10,7 @@ use App\Services\ClaveDigitalService;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Support\AlcanceSucursal;
 
 class ClaveDigitalController extends Controller
 {
@@ -18,13 +19,14 @@ class ClaveDigitalController extends Controller
      */
     public function index(Request $request)
     {
-        $sucursalId = $request->integer('sucursal_id');
+        $alcance = AlcanceSucursal::de($request->user());
+        $sucursalId = $alcance ?? $request->integer('sucursal_id');
         $varianteId = $request->integer('variante_id');
         $estado = $request->query('estado');
         $filtraEstado = in_array($estado, ['1', '2', '3'], true);
 
         // Resumen por variante y sucursal
-        $resumen = ClaveDigital::query()
+        $resumen = ClaveDigital::query()->when($alcance, fn ($q) => $q->where('sucursal_id', $alcance))
             ->selectRaw(
                 'producto_variante_id, sucursal_id, '
                 .'SUM(estado = '.ClaveDigital::DISPONIBLE.') as disponibles, '
@@ -53,7 +55,7 @@ class ClaveDigitalController extends Controller
             ->sortBy(fn ($v) => $v->producto->nombre ?? '')
             ->values();
 
-        $sucursales = Sucursal::where('activo', 1)->orderBy('nombre')->get();
+        $sucursales = Sucursal::where('activo', 1)->when($alcance, fn ($q) => $q->whereKey($alcance))->orderBy('nombre')->get();
 
         return view('admin.claves-digitales.index', compact(
             'resumen', 'claves', 'variantes', 'sucursales', 'sucursalId', 'varianteId', 'estado'
