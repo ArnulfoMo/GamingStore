@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -8,7 +7,7 @@ use App\Http\Controllers\SucursalController;
 use App\Http\Controllers\EstanteriaController;
 use App\Http\Controllers\EmpleadoController;
 use App\Http\Controllers\CompraController;
-
+use App\Http\Controllers\InventarioController;
 
 Route::middleware(['auth', 'admin'])
     ->prefix('admin')
@@ -43,4 +42,9 @@ Route::middleware(['auth', 'admin'])
 
         Route::post('compras/{compra}/cancelar', [CompraController::class, 'cancelar'])
         ->name('compras.cancelar');
+
+        // Módulo de inventario físico
+        Route::resource('inventario', InventarioController::class)
+        ->only(['index', 'update'])
+        ->parameters(['inventario' => 'inventario']);
         });

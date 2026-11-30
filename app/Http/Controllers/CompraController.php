@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\InventarioService;
 use App\Models\Compra;
 use App\Models\DetalleCompra;
 use App\Models\Proveedor;
@@ -265,42 +266,32 @@ public function update(Request $request, string $id)
         ->with('success', 'Compra confirmada correctamente.');
 }    
      
-     public function recibir(string $id)
-{
-    $compra = Compra::with('detalles')->findOrFail($id);
+    public function recibir(string $id, InventarioService $inventario)
+    {
+        try {
+            DB::transaction(function () use ($id, $inventario) {
+                $compra = Compra::with('detalles.productoVariante')
+                ->lockForUpdate()
+                ->findOrFail($id);
 
-    if (!$compra->puedePasarA(Compra::RECIBIDA)) {
-        return redirect()
-            ->route('admin.compras.index')
-            ->with('error', 'Esta compra no puede ser recibida.');
+            if (!$compra->puedePasarA(Compra::RECIBIDA)) {
+                throw new \DomainException('Esta compra no puede ser recibida.');
+            }
+
+            foreach ($compra->detalles as $detalle) {
+                // Solo los físicos (formato 1) suben stock; los digitales entran como claves.
+                if ((int) $detalle->productoVariante->formato === 1) {
+                    $inventario->ingresar($compra->sucursal_id, $detalle->producto_variante_id, $detalle->cantidad);
+                }
+            }
+
+            $compra->update(['estado' => Compra::RECIBIDA]);
+        });
+    } catch (\DomainException $e) {
+        return redirect()->route('admin.compras.index')->with('error', $e->getMessage());
     }
 
-    DB::transaction(function () use ($compra) {
-
-        foreach ($compra->detalles as $detalle) {
-
-            $inventario = Inventario::firstOrCreate(
-                [
-                    'sucursal_id' => $compra->sucursal_id,
-                    'producto_variante_id' => $detalle->producto_variante_id,
-                ],
-                [
-                    'stock' => 0,
-                    'stock_minimo' => 0,
-                    'estanteria_id' => null,
-                ]
-            );
-
-            $inventario->increment('stock', $detalle->cantidad);
-        }
-
-        $compra->update([
-            'estado' => Compra::RECIBIDA
-        ]);
-    });
-
-    return redirect()
-        ->route('admin.compras.index')
+    return redirect()->route('admin.compras.index')
         ->with('success', 'Compra recibida y existencias actualizadas correctamente.');
 }
     
