@@ -6,6 +6,7 @@ use App\Models\Sucursal;
 use App\Models\Tienda;
 use App\Models\Direccion;
 use Illuminate\Http\Request;
+use App\Http\Requests\SucursalRequest;
 
 class SucursalController extends Controller
 {
@@ -33,25 +34,12 @@ class SucursalController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(SucursalRequest $request)
     {
-        $request->validate([
-            'tienda_id' => 'required|exists:tiendas,id',
-            'direccion_id' => 'required|exists:direcciones,id',
-            'nombre' => 'required|string|max:120',
-            'telefono' => 'nullable|string|max:20',
-        ]);
+    Sucursal::create($request->validated() + ['activo' => 1]);
 
-        Sucursal::create([
-            'tienda_id' => $request->tienda_id,
-            'direccion_id' => $request->direccion_id,
-            'nombre' => $request->nombre,
-            'telefono' => $request->telefono,
-            'activo' => 1,
-        ]);
-
-        return redirect()->route('admin.sucursales.index')
-            ->with('success', 'Sucursal registrada correctamente.');
+    return redirect()->route('admin.sucursales.index')
+        ->with('success', 'Sucursal registrada correctamente.');
     }
 
     /**
@@ -81,26 +69,12 @@ class SucursalController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Sucursal $sucursal)
+    public function update(SucursalRequest $request, Sucursal $sucursal)
     {
-        $request->validate([
-            'tienda_id' => 'required|exists:tiendas,id',
-            'direccion_id' => 'required|exists:direcciones,id',
-            'nombre' => 'required|string|max:120',
-            'telefono' => 'nullable|string|max:20',
-            'activo' => 'required|in:0,1',
-        ]);
+    $sucursal->update($request->validated());
 
-        $sucursal->update($request->only([
-            'tienda_id',
-            'direccion_id',
-            'nombre',
-            'telefono',
-            'activo',
-        ]));
-
-        return redirect()->route('admin.sucursales.index')
-            ->with('success', 'Sucursal actualizada correctamente.');
+    return redirect()->route('admin.sucursales.index')
+        ->with('success', 'Sucursal actualizada correctamente.');
     }
 
     /**

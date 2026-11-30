@@ -4,13 +4,16 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Support\AlcanceSucursal;
 
 class ActualizarInventarioRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        
-        return true;
+    
+    $alcance = AlcanceSucursal::de($this->user());
+
+    return $alcance === null || $alcance === (int) $this->route('inventario')->sucursal_id;
     }
 
     public function rules(): array

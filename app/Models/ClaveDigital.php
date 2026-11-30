@@ -28,7 +28,13 @@ class ClaveDigital extends Model
     ];
 
     // Nunca se serializa: evita exponer claves al devolver JSON
-    protected $hidden = ['codigo_encriptado', 'codigo_hash'];
+    protected $hidden = [
+        'codigo_encriptado', 
+        'codigo_hash'];
+    protected $casts = [
+        'fecha_venta' => 'datetime',
+        'revelada_at' => 'datetime',
+        ];
 
     public static function desdeCodigo(string $plano, array $datos = []): self
     {

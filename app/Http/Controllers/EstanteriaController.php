@@ -6,6 +6,7 @@ use App\Models\Estanteria;
 use App\Models\Sucursal;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Http\Requests\EstanteriaRequest;
 
 class EstanteriaController extends Controller
 {
@@ -32,35 +33,12 @@ class EstanteriaController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(EstanteriaRequest $request)
     {
-        $request->validate([
-            'sucursal_id' => 'required|exists:sucursales,id',
-            'codigo' => [
-                'required',
-                'string',
-                'max:40',
-                Rule::unique('estanterias', 'codigo')
-                    ->where('sucursal_id', $request->sucursal_id),
-            ],
-            'pasillo' => 'nullable|string|max:40',
-            'estante' => 'required|string|max:40',
-            'nivel' => 'nullable|string|max:40',
-            'descripcion' => 'nullable|string|max:255',
-        ]);
+    Estanteria::create($request->validated() + ['activo' => 1]);
 
-        Estanteria::create([
-            'sucursal_id' => $request->sucursal_id,
-            'codigo' => $request->codigo,
-            'pasillo' => $request->pasillo,
-            'estante' => $request->estante,
-            'nivel' => $request->nivel,
-            'descripcion' => $request->descripcion,
-            'activo' => 1,
-        ]);
-
-        return redirect()->route('admin.estanterias.index')
-            ->with('success', 'Estantería registrada correctamente.');
+    return redirect()->route('admin.estanterias.index')
+        ->with('success', 'Estantería registrada correctamente.');
     }
 
     /**
@@ -89,37 +67,12 @@ class EstanteriaController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Estanteria $estanteria)
+    public function update(EstanteriaRequest $request, Estanteria $estanteria)
     {
-        $request->validate([
-            'sucursal_id' => 'required|exists:sucursales,id',
-            'codigo' => [
-                'required',
-                'string',
-                'max:40',
-                Rule::unique('estanterias', 'codigo')
-                    ->where('sucursal_id', $request->sucursal_id)
-                    ->ignore($estanteria->id),
-            ],
-            'pasillo' => 'nullable|string|max:40',
-            'estante' => 'required|string|max:40',
-            'nivel' => 'nullable|string|max:40',
-            'descripcion' => 'nullable|string|max:255',
-            'activo' => 'required|in:0,1',
-        ]);
+    $estanteria->update($request->validated());
 
-        $estanteria->update($request->only([
-            'sucursal_id',
-            'codigo',
-            'pasillo',
-            'estante',
-            'nivel',
-            'descripcion',
-            'activo',
-        ]));
-
-        return redirect()->route('admin.estanterias.index')
-            ->with('success', 'Estantería actualizada correctamente.');
+    return redirect()->route('admin.estanterias.index')
+        ->with('success', 'Estantería actualizada correctamente.');
     }
 
     /**

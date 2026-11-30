@@ -40,6 +40,7 @@
                     <td>{{ $clave->created_at?->format('d/m/Y') ?? '—' }}</td>
                     <td>{{ $clave->fecha_venta ? \Illuminate\Support\Carbon::parse($clave->fecha_venta)->format('d/m/Y') : '—' }}</td>
                     <td>{{ $clave->revelada_at ? 'Sí' : 'No' }}</td>
+                    @if (auth()->user()->isAdmin())
                     <td class="text-end">
                         @if ($estadoClave === ClaveDigital::DISPONIBLE)
                             <form method="POST" action="{{ route('admin.claves-digitales.estado', $clave) }}"
@@ -56,6 +57,7 @@
                             </form>
                         @endif
                     </td>
+                    @endif
                 </tr>
             @empty
                 <tr><td colspan="9" class="text-center text-secondary py-4">No hay claves que coincidan con el filtro.</td></tr>
