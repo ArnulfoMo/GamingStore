@@ -190,7 +190,7 @@
                 <div class="card-header py-3">
                     <h6 class="m-0 fw-bold text-primary">
                         <i class="bi bi-calculator me-2"></i>
-                        Resumen económico
+                        Total
                     </h6>
                 </div>
 

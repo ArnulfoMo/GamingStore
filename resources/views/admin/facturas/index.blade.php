@@ -3,11 +3,6 @@
 @section('titulo', 'Gestión de facturas')
 @section('page-title', 'Gestión de facturas')
 
-@section('page-actions')
-    <span class="badge bg-primary fs-6">
-        <i class="bi bi-receipt"></i> Facturación
-    </span>
-@endsection
 
 @section('contenido')
 
