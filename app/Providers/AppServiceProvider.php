@@ -22,6 +22,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
+
         View::composer('layouts.cliente', function ($vista) {
             $usuario = auth()->user();
             $cantidadCarrito = array_sum(session('carrito_invitado', []));
