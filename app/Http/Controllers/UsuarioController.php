@@ -24,10 +24,12 @@ class UsuarioController extends Controller
                 $filtro->where('name', 'like', $like)->orWhere('gamertag', 'like', $like)
                     ->orWhere('email', 'like', $like)->orWhere('telefono', 'like', $like)
                     ->orWhereHas('roles', fn ($roles) => $roles->where('nombre', 'like', $like));
-                if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar);
+                if (ctype_digit($buscar)) {
+                    $filtro->orWhere('id', (int) $buscar);
+                }
             });
         })->orderBy('name')->paginate(15)->withQueryString();
-        $roles = Role::whereIn('nombre', ['administrador', 'operador', 'cliente'])->orderBy('nombre')->get();
+        $roles = Role::orderBy('nombre')->get();
 
         return view('admin.usuarios.index', compact('usuarios', 'roles'));
     }

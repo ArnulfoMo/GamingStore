@@ -2,6 +2,7 @@
     $menu = [
         ['route' => 'admin.index', 'label' => 'Resumen general', 'icon' => 'bi-grid-1x2'],
         ['route' => 'admin.usuarios.index', 'label' => 'Usuarios y roles', 'icon' => 'bi-people'],
+        ['route' => 'admin.roles.index', 'label' => 'Roles', 'icon' => 'bi-person-badge'],
         ['route' => 'admin.productos.index', 'label' => 'Productos', 'icon' => 'bi-box-seam'],
         ['route' => 'admin.videojuegos.index', 'label' => 'Videojuegos', 'icon' => 'bi-controller'],
         ['route' => 'admin.ediciones.index', 'label' => 'Ediciones', 'icon' => 'bi-collection'],

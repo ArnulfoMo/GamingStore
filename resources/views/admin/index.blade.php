@@ -4,7 +4,7 @@
 @section('page-title', 'Resumen general')
 
 @section('page-actions')
-    <span class="admin-date"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ now()->format('d / m / Y') }}</span>
+    <span class="admin-date"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ $fechaActual->format('d / m / Y') }}</span>
 @endsection
 
 @section('contenido')
@@ -16,6 +16,98 @@
             <a href="{{ route('inicio') }}" class="btn btn-primary"><i class="bi bi-shop me-2" aria-hidden="true"></i>Ir a la tienda <i class="bi bi-arrow-up-right ms-2" aria-hidden="true"></i></a>
         </div>
         <div class="admin-welcome-art" aria-hidden="true"><div class="admin-orbit"></div><i class="bi bi-controller"></i><span>GAMING STORE</span></div>
+    </section>
+
+    <section class="row g-3 mt-1 mb-3" aria-label="Resumen de actividad">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Ingresos del mes</h2>
+                        <i class="bi bi-cash-stack fs-4 text-success" aria-hidden="true"></i>
+                    </div>
+                    <p class="h4 fw-bold text-light text-break mb-2">L {{ number_format($ingresosMes, 2) }}</p>
+                    <p class="small text-body-secondary mb-0">Pagos aprobados de {{ $fechaActual->format('m/Y') }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Ventas del mes</h2>
+                        <i class="bi bi-bag-check fs-4 text-info" aria-hidden="true"></i>
+                    </div>
+                    <p class="h4 fw-bold text-light mb-2">{{ number_format($ventasMes) }}</p>
+                    <p class="small text-body-secondary mb-0">Con pago aprobado</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Usuarios registrados</h2>
+                        <i class="bi bi-people fs-4 text-primary" aria-hidden="true"></i>
+                    </div>
+                    <p class="h4 fw-bold text-light mb-2">{{ number_format($usuariosRegistrados) }}</p>
+                    <p class="small text-body-secondary mb-0">Total de cuentas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Alertas de inventario</h2>
+                        <i class="bi bi-exclamation-triangle fs-4 text-warning" aria-hidden="true"></i>
+                    </div>
+                    <p class="h4 fw-bold text-light mb-2">{{ number_format($alertasInventario) }}</p>
+                    <p class="small text-body-secondary mb-0">Stock mínimo o inferior por sucursal</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    <p class="small text-body-secondary mb-4">Los ingresos y las ventas del mes excluyen las ventas canceladas y reembolsadas.</p>
+
+    <section class="card mb-4" aria-labelledby="ultimas-ventas-titulo">
+        <div class="card-body">
+            <h2 id="ultimas-ventas-titulo" class="h5 text-light mb-3">Últimas 5 ventas</h2>
+            @php($estadosVenta = [
+                1 => ['Pendiente', 'text-bg-warning'],
+                2 => ['Pagada', 'text-bg-success'],
+                3 => ['En proceso', 'text-bg-info'],
+                4 => ['Completada', 'text-bg-primary'],
+                5 => ['Cancelada', 'text-bg-secondary'],
+                6 => ['Reembolsada', 'text-bg-danger'],
+            ])
+            <div class="table-responsive">
+                <table class="table align-middle text-nowrap mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Número de orden</th>
+                            <th scope="col">Cliente</th>
+                            <th scope="col">Fecha</th>
+                            <th scope="col" class="text-end">Total</th>
+                            <th scope="col">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($ultimasVentas as $venta)
+                            <tr>
+                                <td>{{ $venta->numero_orden }}</td>
+                                <td class="text-wrap">{{ $venta->usuario->name ?? 'Usuario no disponible' }}</td>
+                                <td>{{ $venta->fecha->timezone('America/Tegucigalpa')->format('d/m/Y H:i') }}</td>
+                                <td class="text-end">L {{ number_format($venta->total, 2) }}</td>
+                                <td><span class="badge {{ $estadosVenta[$venta->estado][1] ?? 'text-bg-secondary' }}">{{ $estadosVenta[$venta->estado][0] ?? 'Desconocido' }}</span></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="text-center text-body-secondary py-4">Todavía no hay ventas registradas.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </section>
 
     <div class="admin-section-heading">
