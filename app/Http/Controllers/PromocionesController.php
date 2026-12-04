@@ -39,7 +39,7 @@ class PromocionesController extends Controller
 
         $promocion = Promociones::create(collect($datos)->except('variantes')->all());
         $promocion->variantes()->sync($datos['variantes'] ?? []);
-        return redirect()->route('admin.promociones.edit', $promocion->id)->with('success', 'Promoción creada correctamente.');
+        return redirect()->route('admin.promociones.edit', ['promocion' => $promocion->id])->with('success', 'Promoción creada correctamente.');
     }
 
     public function edit(Promociones $promocion)
@@ -55,7 +55,7 @@ class PromocionesController extends Controller
 
         $promocion->update(collect($datos)->except('variantes')->all());
         $promocion->variantes()->sync($datos['variantes'] ?? []);
-        return redirect()->route('admin.promociones.edit', $promocion->id)->with('success', 'Promoción actualizada correctamente.');
+        return redirect()->route('admin.promociones.edit', ['promocion' => $promocion->id])->with('success', 'Promoción actualizada correctamente.');
     }
 
     public function destroy(Promociones $promocion)

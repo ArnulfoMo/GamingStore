@@ -36,9 +36,9 @@
                             <td>{{ $promocion->variantes_count }}</td>
                             <td><span class="badge {{ $promocion->activo ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $promocion->activo ? 'Activa' : 'Inactiva' }}</span></td>
                             <td class="text-end text-nowrap">
-                                <a href="{{ route('admin.promociones.edit', $promocion) }}" class="btn btn-sm btn-outline-primary">Editar</a>
+                                <a href="{{ route('admin.promociones.edit', ['promocion' => $promocion->id]) }}" class="btn btn-sm btn-outline-primary">Editar</a>
                                 @if ($promocion->activo)
-                                    <form method="POST" action="{{ route('admin.promociones.destroy', $promocion) }}" class="d-inline" onsubmit="return confirm('¿Desactivar esta promoción?')">
+                                    <form method="POST" action="{{ route('admin.promociones.destroy', ['promocion' => $promocion->id]) }}" class="d-inline" onsubmit="return confirm('¿Desactivar esta promoción?')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Desactivar</button>

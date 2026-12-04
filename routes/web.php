@@ -54,7 +54,9 @@ Route::middleware('auth')->group(function () {
         Route::resource('productos', ProductosController::class)->except(['show']);
         Route::resource('ediciones', EdicionesController::class)->except(['show']);
         Route::resource('variantes', ProductosVariantesController::class)->parameters(['variantes' => 'variante'])->except(['show']);
-        Route::resource('promociones', PromocionesController::class)->except(['show']);
+        Route::resource('promociones', PromocionesController::class)
+            ->parameters(['promociones' => 'promocion'])
+            ->except(['show']);
 
         Route::view('/inventario', 'admin.pendiente', ['titulo' => 'Inventario', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar y administrar las existencias de productos por sucursal.'])->name('inventario.index');
         Route::view('/claves-digitales', 'admin.pendiente', ['titulo' => 'Claves digitales', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar las licencias y claves digitales de la tienda.'])->name('claves-digitales.index');

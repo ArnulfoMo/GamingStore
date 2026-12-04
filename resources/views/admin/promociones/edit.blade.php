@@ -6,7 +6,7 @@
 @section('contenido')
 <div class="card border"><div class="card-body">
     <p class="text-secondary">Actualiza los datos y las variantes asociadas a esta promoción.</p>
-    <form method="POST" action="{{ route('admin.promociones.update', $promocion) }}">
+    <form method="POST" action="{{ route('admin.promociones.update', ['promocion' => $promocion->id]) }}">
         @csrf
         @method('PUT')
         <div class="row g-3">
