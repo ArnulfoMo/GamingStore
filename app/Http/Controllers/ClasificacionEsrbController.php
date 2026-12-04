@@ -14,7 +14,14 @@ class ClasificacionEsrbController extends Controller
      */
     public function index(Request $request)
     {
-        $clasificaciones_esrb = ClasificacionEsrb::orderBy('id', 'desc')->paginate(10);
+        $buscar = trim((string) $request->query('buscar', ''));
+        $clasificaciones_esrb = ClasificacionEsrb::when($buscar !== '', function ($query) use ($buscar) {
+            $like = '%'.addcslashes($buscar, '%_\\').'%';
+            $query->where(function ($filtro) use ($buscar, $like) {
+                $filtro->where('codigo', 'like', $like)->orWhere('nombre', 'like', $like);
+                if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar)->orWhere('edad_minima', (int) $buscar);
+            });
+        })->orderBy('id', 'desc')->paginate(10)->withQueryString();
 
         if ($request->ajax()) {
             return view('admin.clasificaciones-esrb.partials.tabla', compact('clasificaciones_esrb'));

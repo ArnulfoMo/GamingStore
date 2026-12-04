@@ -2,15 +2,32 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PromocionRequest;
 use App\Models\Promociones;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PromocionesController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $promociones = Promociones::withCount('variantes')->orderByDesc('id')->paginate(15);
+        $buscar = trim((string) $request->query('buscar', ''));
+        $promociones = Promociones::withCount('variantes')
+            ->when($buscar !== '', function ($query) use ($buscar) {
+                $like = '%'.addcslashes($buscar, '%_\\').'%';
+                $query->where(function ($filtro) use ($buscar, $like) {
+                    $filtro->where('nombre', 'like', $like)
+                        ->orWhereHas('variantes', function ($variante) use ($like) {
+                            $variante->where('sku', 'like', $like)
+                                ->orWhereHas('productos', fn ($producto) => $producto->where('nombre', 'like', $like));
+                        });
+                    if (ctype_digit($buscar)) {
+                        $filtro->orWhere('id', (int) $buscar)
+                            ->orWhereHas('variantes', fn ($variante) => $variante->where('id', (int) $buscar)->orWhere('producto_id', (int) $buscar));
+                    }
+                });
+            })
+            ->orderByDesc('id')->paginate(15)->withQueryString();
         return view('admin.promociones.index', compact('promociones'));
     }
 
@@ -20,23 +37,9 @@ class PromocionesController extends Controller
         return view('admin.promociones.create', compact('variantes'));
     }
 
-    public function store(Request $request)
+    public function store(PromocionRequest $request)
     {
-        $datos = $request->validate([
-            'nombre' => 'required|string|max:150',
-            'descripcion' => 'nullable|string',
-            'tipo_descuento' => 'required|integer|in:1,2',
-            'valor_descuento' => 'required|numeric|min:0.01',
-            'fecha_inicio' => 'required|date',
-            'fecha_fin' => 'required|date|after:fecha_inicio',
-            'activo' => 'required|integer|in:0,1',
-            'variantes' => 'nullable|array',
-            'variantes.*' => 'integer|exists:producto_variantes,id',
-        ]);
-
-        if ((int) $datos['tipo_descuento'] === 1 && (float) $datos['valor_descuento'] > 100) {
-            return back()->withInput()->withErrors(['valor_descuento' => 'El porcentaje no puede superar 100%.']);
-        }
+        $datos = $request->validated();
 
         $promocion = Promociones::create(collect($datos)->except('variantes')->all());
         $promocion->variantes()->sync($datos['variantes'] ?? []);
@@ -50,23 +53,9 @@ class PromocionesController extends Controller
         return view('admin.promociones.edit', compact('promocion', 'variantes', 'seleccionadas'));
     }
 
-    public function update(Request $request, Promociones $promocion)
+    public function update(PromocionRequest $request, Promociones $promocion)
     {
-        $datos = $request->validate([
-            'nombre' => 'required|string|max:150',
-            'descripcion' => 'nullable|string',
-            'tipo_descuento' => 'required|integer|in:1,2',
-            'valor_descuento' => 'required|numeric|min:0.01',
-            'fecha_inicio' => 'required|date',
-            'fecha_fin' => 'required|date|after:fecha_inicio',
-            'activo' => 'required|integer|in:0,1',
-            'variantes' => 'nullable|array',
-            'variantes.*' => 'integer|exists:producto_variantes,id',
-        ]);
-
-        if ((int) $datos['tipo_descuento'] === 1 && (float) $datos['valor_descuento'] > 100) {
-            return back()->withInput()->withErrors(['valor_descuento' => 'El porcentaje no puede superar 100%.']);
-        }
+        $datos = $request->validated();
 
         $promocion->update(collect($datos)->except('variantes')->all());
         $promocion->variantes()->sync($datos['variantes'] ?? []);
@@ -84,6 +73,6 @@ class PromocionesController extends Controller
         return DB::table('producto_variantes as pv')
             ->join('productos as p', 'p.id', '=', 'pv.producto_id')
             ->where('pv.activo', 1)
-            ->orderBy('p.nombre')->get(['pv.id', 'pv.sku', 'p.nombre as producto', 'pv.nombre_variante']);
+            ->orderBy('p.nombre')->get(['pv.id', 'pv.sku', 'pv.precio', 'p.nombre as producto', 'pv.nombre_variante']);
     }
 }

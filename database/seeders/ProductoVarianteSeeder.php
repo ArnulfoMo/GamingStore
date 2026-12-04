@@ -10,6 +10,17 @@ class ProductoVarianteSeeder extends Seeder
 {
     private const GTA_VI_LICENCIA_PRECIO_HNL = 2300.00;
 
+    // Precios fijos en lempiras para las variantes de PC.
+    private const PRECIOS_PC_HNL = [
+        'Elden Ring' => ['Estándar' => 1607.73, 'Shadow of the Erdtree Deluxe Edition' => 2679.73],
+        'Dark Souls III' => ['Estándar' => 1607.73, 'Deluxe Edition' => 2277.46],
+        'Red Dead Redemption 2' => ['Estándar' => 1607.73, 'Ultimate Edition' => 2679.73],
+        'God of War Ragnarök' => ['Estándar' => 1607.73, 'Digital Deluxe Edition' => 1875.73],
+        'Marvel’s Spider-Man 2' => ['Estándar' => 1607.73, 'Digital Deluxe Edition' => 1875.73],
+        'Hogwarts Legacy' => ['Estándar' => 1607.73, 'Digital Deluxe Edition' => 1875.73],
+        'Forza Horizon 5' => ['Estándar' => 1607.73, 'Deluxe Edition' => 2143.73, 'Premium Edition' => 2679.73],
+    ];
+
     private const PRECIOS_HNL = [
         'The Legend of Zelda: Tears of the Kingdom' => ['Nintendo Switch' => 1390.00],
         'Super Mario Bros. Wonder' => ['Nintendo Switch' => 1200.00],
@@ -33,7 +44,7 @@ class ProductoVarianteSeeder extends Seeder
         'Mortal Kombat 1' => ['PlayStation 5' => 990.00, 'Xbox Series X|S' => 990.00],
         'Hollow Knight' => ['PlayStation 4' => 900.00, 'Nintendo Switch' => 990.00],
         'Dead Cells' => ['Nintendo Switch' => 700.00, 'PC' => 675.98],
-        'The Legend of Zelda: Ocarina of Time' => ['Nintendo Switch 2' => 1622.72],
+        'The Legend of Zelda: Ocarina of Time' => ['Nintendo Switch 2' => 1607.73],
     ];
 
     private const PRECIO_REFERENCIA_HNL = [
@@ -47,48 +58,89 @@ class ProductoVarianteSeeder extends Seeder
     public function run(): void
     {
         $formatos = [
-            'PlayStation 5' => [1, 'Físico'],
-            'PlayStation 4' => [1, 'Físico'],
-            'Xbox Series X|S' => [1, 'Físico'],
-            'Nintendo Switch' => [1, 'Físico'],
-            'Nintendo Switch 2' => [2, 'Licencia digital'],
-            'PC' => [2, 'Digital'],
+            'PlayStation 5' => [[1, 'Físico'], [2, 'Digital']],
+            'PlayStation 4' => [[1, 'Físico'], [2, 'Digital']],
+            'Xbox Series X|S' => [[1, 'Físico'], [2, 'Digital']],
+            'Nintendo Switch' => [[1, 'Físico'], [2, 'Digital']],
+            'Nintendo Switch 2' => [[1, 'Físico'], [2, 'Digital']],
+            'PC' => [[2, 'Digital']],
         ];
 
         foreach (VideojuegoSeeder::GAMES as $game) {
             $productoId = DB::table('productos')->where('nombre', $game['nombre'])->value('id');
             $videojuegoId = DB::table('videojuegos')->where('nombre', $game['nombre'])->value('id');
-            $edicionId = DB::table('ediciones')
-                ->where('videojuego_id', $videojuegoId)
-                ->where('nombre', 'Estándar')
-                ->value('id');
-
             foreach ($game['plataformas'] as $plataforma) {
                 $esLicenciaGtaVi = $game['nombre'] === 'Grand Theft Auto VI';
-                [$formato, $formatoNombre] = $esLicenciaGtaVi
-                    ? [2, 'Licencia digital']
-                    : $formatos[$plataforma];
-                $precioHnl = $esLicenciaGtaVi
-                    ? self::GTA_VI_LICENCIA_PRECIO_HNL
-                    : (self::PRECIOS_HNL[$game['nombre']][$plataforma]
-                        ?? self::PRECIO_REFERENCIA_HNL[$plataforma]);
-                $sku = 'GS-' . Str::upper(Str::slug($game['nombre'])) . '-' . Str::upper(Str::slug($plataforma));
                 $platformId = DB::table('plataformas')->where('nombre', $plataforma)->value('id');
+                $formatosPlataforma = $esLicenciaGtaVi
+                    ? [[2, 'Digital'], [1, 'Físico']]
+                    : ($plataforma === 'Nintendo Switch 2'
+                        ? [[2, 'Digital'], [1, 'Físico']]
+                        : $formatos[$plataforma]);
+                foreach ($formatosPlataforma as $indiceFormato => [$formato, $formatoNombre]) {
+                    $precioHnl = $esLicenciaGtaVi
+                        ? self::GTA_VI_LICENCIA_PRECIO_HNL
+                        : ($plataforma === 'PC'
+                            ? (self::PRECIOS_PC_HNL[$game['nombre']]['Estándar'] ?? null)
+                            : null);
+                    $precioHnl ??= self::PRECIOS_HNL[$game['nombre']][$plataforma]
+                        ?? self::PRECIO_REFERENCIA_HNL[$plataforma];
+                    $edicionId = DB::table('ediciones')
+                        ->where('videojuego_id', $videojuegoId)
+                        ->where('nombre', 'Estándar')
+                        ->value('id');
+                    $skuBase = 'GS-' . Str::upper(Str::slug($game['nombre'])) . '-' . Str::upper(Str::slug($plataforma));
+                    $sku = $indiceFormato === 0
+                        ? $skuBase
+                        : $skuBase . '-STANDARD-' . ($formato === 1 ? 'FISICO' : 'DIGITAL');
 
-                DB::table('producto_variantes')->updateOrInsert(
-                    ['sku' => $sku],
-                    [
-                        'producto_id' => $productoId,
-                        'plataforma_id' => $platformId,
-                        'edicion_id' => $edicionId,
-                        'codigo_barras' => null,
-                        'nombre_variante' => $formatoNombre . ' · ' . $plataforma,
-                        'formato' => $formato,
-                        'precio' => $precioHnl,
-                        'fecha_disponibilidad' => null,
-                        'activo' => 1,
-                    ],
-                );
+                    DB::table('producto_variantes')->updateOrInsert(
+                        ['sku' => $sku],
+                        [
+                            'producto_id' => $productoId,
+                            'plataforma_id' => $platformId,
+                            'edicion_id' => $edicionId,
+                            'codigo_barras' => null,
+                            'nombre_variante' => ($esLicenciaGtaVi && $formato === 1 ? 'Código en caja' : $formatoNombre)
+                                . ' · ' . $plataforma . ' · Estándar',
+                            'formato' => $formato,
+                            'precio' => $precioHnl,
+                            'fecha_disponibilidad' => null,
+                            'activo' => 1,
+                        ],
+                    );
+
+                    if ($plataforma !== 'PC') {
+                        continue;
+                    }
+
+                    foreach (self::PRECIOS_PC_HNL[$game['nombre']] ?? [] as $nombreEdicion => $precioEdicion) {
+                        if ($nombreEdicion === 'Estándar') {
+                            continue;
+                        }
+
+                        $edicionEspecialId = DB::table('ediciones')
+                            ->where('videojuego_id', $videojuegoId)
+                            ->where('nombre', $nombreEdicion)
+                            ->value('id');
+                        $skuEspecial = 'GS-' . Str::upper(Str::slug($game['nombre'])) . '-PC-' . Str::upper(Str::slug($nombreEdicion)) . '-DIGITAL';
+
+                        DB::table('producto_variantes')->updateOrInsert(
+                            ['sku' => $skuEspecial],
+                            [
+                                'producto_id' => $productoId,
+                                'plataforma_id' => $platformId,
+                                'edicion_id' => $edicionEspecialId,
+                                'codigo_barras' => null,
+                                'nombre_variante' => 'Digital · PC · ' . $nombreEdicion,
+                                'formato' => 2,
+                                'precio' => $precioEdicion,
+                                'fecha_disponibilidad' => null,
+                                'activo' => 1,
+                            ],
+                        );
+                    }
+                }
             }
         }
 

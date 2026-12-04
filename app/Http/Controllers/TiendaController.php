@@ -10,9 +10,18 @@ class TiendaController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $tiendas = Tienda::all();
+        $buscar = trim((string) $request->query('buscar', ''));
+        $like = '%'.addcslashes($buscar, '%_\\').'%';
+        $tiendas = Tienda::when($buscar !== '', function ($query) use ($buscar, $like) {
+            $query->where(function ($filtro) use ($buscar, $like) {
+                $filtro->where('nombre_tienda', 'like', $like)->orWhere('RTN', 'like', $like)
+                    ->orWhere('telefono', 'like', $like)->orWhere('correo', 'like', $like);
+                if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar);
+            });
+        })
+            ->orderBy('id', 'desc')->get();
 
         return view('admin.tiendas.index', compact('tiendas'));
     }

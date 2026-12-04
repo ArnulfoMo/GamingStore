@@ -12,9 +12,17 @@ class SucursalController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-         $sucursales = Sucursal::with(['tienda', 'direccion'])->get();
+         $buscar = trim((string) $request->query('buscar', ''));
+         $like = '%'.addcslashes($buscar, '%_\\').'%';
+         $sucursales = Sucursal::with(['tienda', 'direccion'])
+            ->when($buscar !== '', function ($query) use ($buscar, $like) {
+                $query->where('nombre', 'like', $like)
+                    ->orWhereHas('tienda', fn ($t) => $t->where('nombre_tienda', 'like', $like))
+                    ->orWhereHas('direccion', fn ($d) => $d->where('ciudad', 'like', $like)->orWhere('colonia', 'like', $like)->orWhere('calle', 'like', $like));
+                if (ctype_digit($buscar)) $query->orWhere('id', (int) $buscar)->orWhere('tienda_id', (int) $buscar);
+            })->orderBy('id', 'desc')->get();
 
         return view('admin.sucursales.index', compact('sucursales'));
     }

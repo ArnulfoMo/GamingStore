@@ -58,7 +58,7 @@
                     @forelse ($variantes as $variante)
                         <label class="d-flex gap-2 align-items-start py-2 border-bottom">
                             <input type="checkbox" name="variantes[]" value="{{ $variante->id }}" @checked(in_array($variante->id, old('variantes', [])))>
-                            <span>{{ $variante->Productos->nombre ?? 'Producto' }} — {{ $variante->nombre_variante ?: 'Variante' }} <small class="text-secondary">· SKU {{ $variante->sku }} · L {{ number_format((float) $variante->precio, 2) }}</small></span>
+                            <span>{{ $variante->producto ?? 'Producto' }} — {{ $variante->nombre_variante ?: 'Variante' }} <small class="text-secondary">· SKU {{ $variante->sku }} · L {{ number_format((float) $variante->precio, 2) }}</small></span>
                         </label>
                     @empty
                         <p class="text-secondary mb-0">No hay variantes activas disponibles para promocionar.</p>

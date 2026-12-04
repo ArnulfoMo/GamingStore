@@ -12,10 +12,18 @@ class ProveedorController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $proveedores = Proveedor::orderBy('id', 'desc')
-            ->paginate(10);
+        $buscar = trim((string) $request->query('buscar', ''));
+        $proveedores = Proveedor::when($buscar !== '', function ($query) use ($buscar) {
+            $like = '%'.addcslashes($buscar, '%_\\').'%';
+            $query->where(function ($filtro) use ($buscar, $like) {
+                $filtro->where('nombre', 'like', $like)->orWhere('rtn', 'like', $like)
+                    ->orWhere('contacto', 'like', $like)->orWhere('correo', 'like', $like)
+                    ->orWhere('telefono', 'like', $like);
+                if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar);
+            });
+        })->orderBy('id', 'desc')->paginate(10)->withQueryString();
 
         return view('admin.proveedores.index', compact('proveedores'));
     }
