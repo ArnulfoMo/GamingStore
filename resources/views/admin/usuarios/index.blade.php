@@ -3,6 +3,10 @@
 @section('titulo', 'Usuarios y roles')
 @section('page-title', 'Usuarios y roles')
 
+@section('page-actions')
+<a href="{{ route('admin.roles.index') }}" class="btn btn-primary"><i class="bi bi-person-badge me-1" aria-hidden="true"></i>Gestionar roles</a>
+@endsection
+
 @section('contenido')
 <div class="card border mb-4">
     <div class="card-body">
@@ -30,7 +34,8 @@
                         @php
                             $rolActual = $usuario->roles->firstWhere('nombre', 'administrador')
                                 ?? $usuario->roles->firstWhere('nombre', 'operador')
-                                ?? $usuario->roles->firstWhere('nombre', 'cliente');
+                                ?? $usuario->roles->firstWhere('nombre', 'cliente')
+                                ?? $usuario->roles->first();
                         @endphp
                         <tr>
                             <td>{{ $usuario->name }} @if ($usuario->is(auth()->user()))<span class="badge text-bg-secondary">Tú</span>@endif</td>

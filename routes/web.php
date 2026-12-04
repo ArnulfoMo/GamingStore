@@ -14,6 +14,7 @@ use App\Http\Controllers\ProductoDetalleController;
 use App\Http\Controllers\ProductosController;
 use App\Http\Controllers\ProductosVariantesController;
 use App\Http\Controllers\PromocionesController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VideojuegosController;
 use App\Http\Controllers\EnviosController;
@@ -46,6 +47,7 @@ Route::middleware('auth')->group(function () {
             ->only(['index', 'update'])
             ->parameters(['usuarios' => 'usuario']);
         Route::patch('/usuarios/{usuario}/estado', [UsuarioController::class, 'updateStatus'])->name('usuarios.estado');
+        Route::resource('roles', RoleController::class)->parameters(['roles' => 'role']);
         Route::resource('categorias', CategoriaController::class)->parameters(['categorias' => 'categoria']);
         Route::resource('plataformas', PlataformaController::class)->parameters(['plataformas' => 'plataforma']);
         Route::resource('generos', GeneroController::class)->parameters(['generos' => 'genero']);
