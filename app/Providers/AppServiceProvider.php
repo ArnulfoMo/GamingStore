@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Carrito;
 use App\Models\ListaDeseo;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,9 +23,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
+
         View::composer('layouts.cliente', function ($vista) {
             $usuario = auth()->user();
-            $cantidadCarrito = 0;
+            $cantidadCarrito = array_sum(session('carrito_invitado', []));
             $cantidadDeseos = 0;
 
             if ($usuario) {

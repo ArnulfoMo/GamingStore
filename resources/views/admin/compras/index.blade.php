@@ -4,7 +4,9 @@
 @section('page-title', 'Compras')
 
 @section('page-actions')
+@if (auth()->user()->isAdmin())
 <a href="{{ route('admin.compras.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nueva compra</a>
+@endif
 @endsection
 
 @section('contenido')

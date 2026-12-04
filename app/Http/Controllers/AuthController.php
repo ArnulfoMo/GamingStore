@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\RegistrationAvailabilityRequest;
+use App\Models\Carrito;
+use App\Models\Producto_variantes;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -26,6 +28,7 @@ class AuthController extends Controller
 
         if (Auth::attempt($credenciales, $request->boolean('remember'))) {
             $request->session()->regenerate();
+            $this->guardarCarritoInvitado($request);
 
             return redirect()->intended(route(Auth::user()->homeRoute()))
                 ->with('success', 'Bienvenido, '.Auth::user()->name);
@@ -70,8 +73,33 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $this->guardarCarritoInvitado($request);
 
-        return redirect()->route('inicio')->with('success', 'Bienvenido, '.$user->name);
+        return redirect()->intended(route('inicio'))->with('success', 'Bienvenido, '.$user->name);
+    }
+
+    // Pasa los productos del invitado al carrito de su cuenta.
+    private function guardarCarritoInvitado(Request $request): void
+    {
+        $cantidades = $request->session()->get('carrito_invitado', []);
+        if (empty($cantidades)) {
+            return;
+        }
+
+        $variantes = Producto_variantes::where('activo', 1)
+            ->whereIn('id', array_keys($cantidades))->pluck('id');
+
+        DB::transaction(function () use ($variantes, $cantidades) {
+            $carrito = Carrito::firstOrCreate(['usuario_id' => Auth::id(), 'estado' => 1]);
+
+            foreach ($variantes as $id) {
+                $detalle = $carrito->detalles()->firstOrNew(['producto_variante_id' => $id]);
+                $detalle->cantidad = min(($detalle->cantidad ?? 0) + $cantidades[$id], 10);
+                $detalle->save();
+            }
+        });
+
+        $request->session()->forget('carrito_invitado');
     }
 
     public function logout(Request $request)

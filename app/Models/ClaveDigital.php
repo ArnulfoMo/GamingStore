@@ -28,7 +28,13 @@ class ClaveDigital extends Model
     ];
 
     // Nunca se serializa: evita exponer claves al devolver JSON
-    protected $hidden = ['codigo_encriptado', 'codigo_hash'];
+    protected $hidden = [
+        'codigo_encriptado', 
+        'codigo_hash'];
+    protected $casts = [
+        'fecha_venta' => 'datetime',
+        'revelada_at' => 'datetime',
+        ];
 
     public static function desdeCodigo(string $plano, array $datos = []): self
     {
@@ -61,6 +67,7 @@ class ClaveDigital extends Model
         };
     }
 
-    public function productoVariante() { return $this->belongsTo(ProductoVariante::class); }
+    public function detalleVenta() { return $this->belongsTo(DetalleVenta::class, 'venta_detalle_id'); }
+    public function productoVariante() { return $this->belongsTo(ProductoVarianteCompra::class, 'producto_variante_id'); }
     public function sucursal() { return $this->belongsTo(Sucursal::class); }
 }

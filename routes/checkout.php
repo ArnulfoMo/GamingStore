@@ -5,7 +5,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ListaDeseoController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')->prefix('carrito')->name('carrito.')->group(function () {
+Route::prefix('carrito')->name('carrito.')->group(function () {
     Route::get('/', [CarritoController::class, 'index'])->name('index');
     Route::get('/resumen', [CarritoController::class, 'resumen'])->name('resumen');
     Route::post('/items', [CarritoController::class, 'agregar'])->name('agregar');

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Tienda;
 use Illuminate\Http\Request;
+use App\Http\Requests\TiendaRequest;
 
 class TiendaController extends Controller
 {
@@ -36,19 +37,12 @@ class TiendaController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(TiendaRequest $request)
     {
-        $request->validate([
-            'nombre_tienda' => 'required|string|max:150',
-            'RTN' => 'required|string|max:20|unique:tiendas,RTN',
-            'telefono' => 'nullable|string|max:20',
-            'correo' => 'nullable|email|max:254',
-        ]);
+    Tienda::create($request->validated());
 
-        Tienda::create($request->all());
-
-        return redirect()->route('admin.tiendas.index')
-            ->with('success', 'Tienda registrada correctamente.');
+    return redirect()->route('admin.tiendas.index')
+        ->with('success', 'Tienda registrada correctamente.');
     }
 
    /**
@@ -62,19 +56,12 @@ class TiendaController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Tienda $tienda)
+    public function update(TiendaRequest $request, Tienda $tienda)
     {
-        $request->validate([
-            'nombre_tienda' => 'required|string|max:150',
-            'RTN' => 'required|string|max:20|unique:tiendas,RTN,' . $tienda->id,
-            'telefono' => 'nullable|string|max:20',
-            'correo' => 'nullable|email|max:254',
-        ]);
+    $tienda->update($request->validated());
 
-        $tienda->update($request->all());
-
-        return redirect()->route('admin.tiendas.index')
-            ->with('success', 'Tienda actualizada correctamente.');
+    return redirect()->route('admin.tiendas.index')
+        ->with('success', 'Tienda actualizada correctamente.');
     }
 
    /**

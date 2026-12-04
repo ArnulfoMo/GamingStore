@@ -26,7 +26,7 @@ class UsuarioController extends Controller
                     ->orWhereHas('roles', fn ($roles) => $roles->where('nombre', 'like', $like));
             });
         })->orderBy('name')->paginate(15)->withQueryString();
-        $roles = Role::whereIn('nombre', ['administrador', 'operador', 'cliente', 'cajero'])->orderBy('nombre')->get();
+        $roles = Role::orderBy('nombre')->get();
 
         return view('admin.usuarios.index', compact('usuarios', 'roles'));
     }

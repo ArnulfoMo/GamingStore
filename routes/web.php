@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClasificacionEsrbController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DesarrolladorController;
 use App\Http\Controllers\DireccionController;
 use App\Http\Controllers\EdicionesController;
@@ -14,8 +15,11 @@ use App\Http\Controllers\ProductoDetalleController;
 use App\Http\Controllers\ProductosController;
 use App\Http\Controllers\ProductosVariantesController;
 use App\Http\Controllers\PromocionesController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VideojuegosController;
+use App\Http\Controllers\EnviosController;
+use App\Http\Controllers\FacturasController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogoController::class, 'index'])->name('inicio');
@@ -39,11 +43,12 @@ Route::middleware('auth')->group(function () {
     Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'principal'])->name('direcciones.principal');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::view('/', 'admin.index')->name('index');
+        Route::get('/', [DashboardController::class, 'index'])->name('index');
         Route::resource('usuarios', UsuarioController::class)
             ->only(['index', 'update'])
             ->parameters(['usuarios' => 'usuario']);
         Route::patch('/usuarios/{usuario}/estado', [UsuarioController::class, 'updateStatus'])->name('usuarios.estado');
+        Route::resource('roles', RoleController::class)->parameters(['roles' => 'role']);
         Route::resource('categorias', CategoriaController::class)->parameters(['categorias' => 'categoria']);
         Route::resource('plataformas', PlataformaController::class)->parameters(['plataformas' => 'plataforma']);
         Route::resource('generos', GeneroController::class)->parameters(['generos' => 'genero']);
@@ -58,11 +63,32 @@ Route::middleware('auth')->group(function () {
             ->parameters(['promociones' => 'promocion'])
             ->except(['show']);
 
-        Route::view('/inventario', 'admin.pendiente', ['titulo' => 'Inventario', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar y administrar las existencias de productos por sucursal.'])->name('inventario.index');
-        Route::view('/claves-digitales', 'admin.pendiente', ['titulo' => 'Claves digitales', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar las licencias y claves digitales de la tienda.'])->name('claves-digitales.index');
-        Route::view('/ventas', 'admin.pendiente', ['titulo' => 'Ventas', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar las ventas registradas en la tienda.'])->name('ventas.index');
-        Route::view('/envios', 'admin.pendiente', ['titulo' => 'Envíos', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar el estado de los envíos de la tienda.'])->name('envios.index');
-        Route::view('/facturas', 'admin.pendiente', ['titulo' => 'Facturas', 'modulo' => 'Reportes', 'descripcion' => 'Desde aquí puedes consultar las facturas emitidas por la tienda.'])->name('facturas.index');
+
+        //envios
+        Route::get('/envios', [EnviosController::class, 'index'])
+            ->name('envios.index');
+        Route::post('/envios', [EnviosController::class, 'store'])
+            ->name('envios.store');
+        Route::get('/envios/{envio}', [EnviosController::class, 'show'])
+            ->name('envios.show');
+        Route::put('/envios/{envio}', [EnviosController::class, 'update'])
+            ->name('envios.update');
+
+        // Empresas de envío
+        Route::post('/empresas-envio', [EnviosController::class, 'storeEmpresa'])
+            ->name('empresas-envio.store');
+        Route::put('/empresas-envio/{empresa}', [EnviosController::class, 'updateEmpresa'])
+            ->name('empresas-envio.update');
+        Route::patch('/empresas-envio/{empresa}/estado', [EnviosController::class, 'toggleEmpresa'])
+            ->name('empresas-envio.toggle');
+        Route::get('/envios', [EnviosController::class, 'index'])->name('envios.index');
+        Route::get('/envios/{envio}', [EnviosController::class, 'show'])->name('envios.show');
+        Route::get('/facturas', [FacturasController::class, 'index'])->name('facturas.index');
+        Route::get('/facturas/{factura}', [FacturasController::class, 'show'])->name('facturas.show');
+
+
+
+        Route::view('/ventas', 'admin.pendiente', ['titulo' => 'Inventario', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar y administrar las ventas de productos por sucursal.'])->name('ventas.index');
         Route::view('/reportes', 'admin.pendiente', ['titulo' => 'Reportes', 'modulo' => 'Reportes', 'descripcion' => 'Desde aquí puedes consultar la actividad y los resultados de Gaming Store.'])->name('reportes.index');
     });
 
@@ -73,3 +99,4 @@ Route::middleware('auth')->group(function () {
 
 require __DIR__.'/checkout.php';
 require __DIR__.'/rutas_Integrante3.php';
+
