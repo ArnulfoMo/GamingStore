@@ -10,16 +10,16 @@ use Illuminate\Http\Request;
 
 class CarritoController extends Controller
 {
-    // Devuelve el carrito activo del cliente; si no tiene, lo crea
+    // Devuelve el carrito activo del cliente si no tiene, lo crea
     private function carritoActivo(): Carrito
     {
         return Carrito::firstOrCreate([
             'usuario_id' => auth()->id(),
-            'estado' => 1,   // 1 = Activo
+            'estado' => 1,   
         ]);
     }
 
-    // Convierte el carrito en un arreglo listo para enviar como JSON
+    
     private function armarResumen(PrecioPromocionalService $preciosPromocionales): array
     {
         if (auth()->check()) {
