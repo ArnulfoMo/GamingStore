@@ -17,9 +17,8 @@ class DesarrolladorController extends Controller
         $buscar = trim((string) $request->query('buscar', ''));
         $desarrolladores = Desarrollador::when($buscar !== '', function ($query) use ($buscar) {
             $like = '%'.addcslashes($buscar, '%_\\').'%';
-            $query->where(function ($filtro) use ($buscar, $like) {
+            $query->where(function ($filtro) use ($like) {
                 $filtro->where('nombre', 'like', $like);
-                if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar);
             });
         })->orderBy('id', 'desc')->paginate(10)->withQueryString();
 

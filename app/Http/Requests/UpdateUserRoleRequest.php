@@ -15,7 +15,7 @@ class UpdateUserRoleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->whereIn('nombre', ['administrador', 'operador', 'cliente'])],
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->whereIn('nombre', ['administrador', 'operador', 'cajero', 'cliente'])],
         ];
     }
 

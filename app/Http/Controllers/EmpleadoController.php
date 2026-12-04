@@ -19,12 +19,11 @@ class EmpleadoController extends Controller
         $empleados = Empleado::with(['user', 'sucursal'])
             ->when($buscar !== '', function ($query) use ($buscar) {
                 $like = '%'.addcslashes($buscar, '%_\\').'%';
-                $query->where(function ($filtro) use ($buscar, $like) {
+                $query->where(function ($filtro) use ($like) {
                     $filtro->where('identidad', 'like', $like)->orWhere('cargo', 'like', $like)
                         ->orWhere('primer_nombre', 'like', $like)->orWhere('primer_apellido', 'like', $like)
                         ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like))
                         ->orWhereHas('sucursal', fn ($s) => $s->where('nombre', 'like', $like));
-                    if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar);
                 });
             })
             ->orderBy('id', 'desc')

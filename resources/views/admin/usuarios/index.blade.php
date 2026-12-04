@@ -30,6 +30,7 @@
                         @php
                             $rolActual = $usuario->roles->firstWhere('nombre', 'administrador')
                                 ?? $usuario->roles->firstWhere('nombre', 'operador')
+                                ?? $usuario->roles->firstWhere('nombre', 'cajero')
                                 ?? $usuario->roles->firstWhere('nombre', 'cliente');
                         @endphp
                         <tr>

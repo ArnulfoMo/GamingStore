@@ -13,7 +13,7 @@
     @endif
 
     <div class="card border"><div class="card-body">
-        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.promociones.index'), 'placeholder' => 'Nombre o ID de promoción'])
+        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.promociones.index'), 'placeholder' => 'Promoción, producto o SKU'])
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h2 class="h5 mb-1">Ofertas registradas</h2>

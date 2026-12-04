@@ -19,7 +19,6 @@ class CategoriaController extends Controller
             $like = '%'.addcslashes($buscar, '%_\\').'%';
             $query->where(function ($filtro) use ($buscar, $like) {
                 $filtro->where('nombre', 'like', $like)->orWhere('descripcion', 'like', $like);
-                if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar);
             });
         })->orderBy('id', 'desc')->paginate(10)->withQueryString();
 

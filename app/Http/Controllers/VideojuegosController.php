@@ -13,11 +13,30 @@ class VideojuegosController extends Controller
     public function index(Request $request)
     {
         $buscar = trim((string) $request->query('buscar', ''));
-        $videojuegos = Videojuegos::when($buscar !== '', function ($query) use ($buscar) {
+        $aliasJuegos = [
+            'gta' => 'Grand Theft Auto',
+            'gta 5' => 'Grand Theft Auto V',
+            'gta 6' => 'Grand Theft Auto VI',
+            'ds3' => 'Dark Souls III',
+            'rdr2' => 'Red Dead Redemption 2',
+            're4' => 'Resident Evil 4',
+            'sf6' => 'Street Fighter 6',
+            'ff7 remake' => 'Final Fantasy VII Remake Intergrade',
+            'ff16' => 'Final Fantasy XVI',
+            'bg3' => 'Baldur’s Gate 3',
+            'mk1' => 'Mortal Kombat 1',
+        ];
+
+        $videojuegos = Videojuegos::when($buscar !== '', function ($query) use ($buscar, $aliasJuegos) {
             $like = '%'.addcslashes($buscar, '%_\\').'%';
-            $query->where(function ($filtro) use ($buscar, $like) {
+            $termino = strtolower($buscar);
+
+            $query->where(function ($filtro) use ($like, $termino, $aliasJuegos) {
                 $filtro->where('nombre', 'like', $like);
-                if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar);
+
+                if (isset($aliasJuegos[$termino])) {
+                    $filtro->orWhere('nombre', 'like', $aliasJuegos[$termino].'%');
+                }
             });
         })->orderByDesc('id')->paginate(10)->withQueryString();
 

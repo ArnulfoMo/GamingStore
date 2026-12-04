@@ -23,9 +23,8 @@ class EdicionesController extends Controller
             ->select('e.*', 'v.nombre as videojuego', DB::raw('COALESCE(conteo_variantes.variantes, 0) as variantes'))
             ->when($buscar !== '', function ($query) use ($buscar) {
                 $like = '%'.addcslashes($buscar, '%_\\').'%';
-                $query->where(function ($filtro) use ($buscar, $like) {
+                $query->where(function ($filtro) use ($like) {
                     $filtro->where('e.nombre', 'like', $like)->orWhere('v.nombre', 'like', $like);
-                    if (ctype_digit($buscar)) $filtro->orWhere('e.id', (int) $buscar)->orWhere('e.videojuego_id', (int) $buscar);
                 });
             })
             ->orderBy('v.nombre')->orderBy('e.nombre')->paginate(15)->withQueryString();

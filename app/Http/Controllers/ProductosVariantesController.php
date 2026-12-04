@@ -18,14 +18,11 @@ class ProductosVariantesController extends Controller
             ->select('pv.*', 'p.nombre as producto', 'pl.nombre as plataforma', 'e.nombre as edicion')
             ->when($buscar !== '', function ($query) use ($buscar) {
                 $like = '%'.addcslashes($buscar, '%_\\').'%';
-                $query->where(function ($filtro) use ($buscar, $like) {
+                $query->where(function ($filtro) use ($like) {
                     $filtro->where('p.nombre', 'like', $like)
                         ->orWhere('pv.sku', 'like', $like)
                         ->orWhere('pl.nombre', 'like', $like)
                         ->orWhere('e.nombre', 'like', $like);
-                    if (ctype_digit($buscar)) {
-                        $filtro->orWhere('pv.id', (int) $buscar)->orWhere('pv.producto_id', (int) $buscar);
-                    }
                 });
             })
             ->orderByDesc('pv.id')->paginate(15)->withQueryString();

@@ -100,8 +100,8 @@
     <div class="card-body">
         <form method="GET" action="{{ route('admin.claves-digitales.index') }}" class="row g-2 mb-3">
             <div class="col-md-3">
-                <label for="f_buscar" class="visually-hidden">Buscar producto, SKU o ID</label>
-                <input id="f_buscar" type="search" name="buscar" value="{{ $buscar }}" class="form-control" placeholder="Producto, SKU o ID">
+                <label for="f_buscar" class="visually-hidden">Buscar producto o SKU</label>
+                <input id="f_buscar" type="search" name="buscar" value="{{ $buscar }}" class="form-control" placeholder="Producto o SKU">
             </div>
             <div class="col-md-3">
                 <label for="f_variante" class="visually-hidden">Variante</label>

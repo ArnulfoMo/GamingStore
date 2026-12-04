@@ -21,7 +21,6 @@ class ProveedorController extends Controller
                 $filtro->where('nombre', 'like', $like)->orWhere('rtn', 'like', $like)
                     ->orWhere('contacto', 'like', $like)->orWhere('correo', 'like', $like)
                     ->orWhere('telefono', 'like', $like);
-                if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar);
             });
         })->orderBy('id', 'desc')->paginate(10)->withQueryString();
 

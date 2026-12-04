@@ -17,11 +17,10 @@ class SucursalController extends Controller
          $buscar = trim((string) $request->query('buscar', ''));
          $like = '%'.addcslashes($buscar, '%_\\').'%';
          $sucursales = Sucursal::with(['tienda', 'direccion'])
-            ->when($buscar !== '', function ($query) use ($buscar, $like) {
+            ->when($buscar !== '', function ($query) use ($like) {
                 $query->where('nombre', 'like', $like)
                     ->orWhereHas('tienda', fn ($t) => $t->where('nombre_tienda', 'like', $like))
                     ->orWhereHas('direccion', fn ($d) => $d->where('ciudad', 'like', $like)->orWhere('colonia', 'like', $like)->orWhere('calle', 'like', $like));
-                if (ctype_digit($buscar)) $query->orWhere('id', (int) $buscar)->orWhere('tienda_id', (int) $buscar);
             })->orderBy('id', 'desc')->get();
 
         return view('admin.sucursales.index', compact('sucursales'));

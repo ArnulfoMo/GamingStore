@@ -25,10 +25,9 @@ class ProductosController extends Controller
             ->select('p.*', 'c.nombre as categoria_nombre', 'resumen_variantes.sku', 'resumen_variantes.precio')
             ->when($buscar !== '', function ($query) use ($buscar) {
                 $like = '%'.addcslashes($buscar, '%_\\').'%';
-                $query->where(function ($filtro) use ($buscar, $like) {
+                $query->where(function ($filtro) use ($like) {
                     $filtro->where('p.nombre', 'like', $like)->orWhere('c.nombre', 'like', $like)
                         ->orWhere('resumen_variantes.sku', 'like', $like);
-                    if (ctype_digit($buscar)) $filtro->orWhere('p.id', (int) $buscar)->orWhere('p.categoria_id', (int) $buscar);
                 });
             })
             ->orderByDesc('p.id')

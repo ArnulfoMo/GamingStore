@@ -19,7 +19,7 @@ class ClasificacionEsrbController extends Controller
             $like = '%'.addcslashes($buscar, '%_\\').'%';
             $query->where(function ($filtro) use ($buscar, $like) {
                 $filtro->where('codigo', 'like', $like)->orWhere('nombre', 'like', $like);
-                if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar)->orWhere('edad_minima', (int) $buscar);
+                if (ctype_digit($buscar)) $filtro->orWhere('edad_minima', (int) $buscar);
             });
         })->orderBy('id', 'desc')->paginate(10)->withQueryString();
 

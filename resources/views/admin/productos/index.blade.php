@@ -11,7 +11,7 @@
 <div class="card border">
     <div class="card-body">
         @if (session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
-        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.productos.index'), 'placeholder' => 'Producto, categoría, SKU o ID'])
+        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.productos.index'), 'placeholder' => 'Producto, categoría o SKU'])
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h2 class="h5 mb-1">Productos registrados</h2>

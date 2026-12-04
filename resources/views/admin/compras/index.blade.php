@@ -10,7 +10,7 @@
 @section('contenido')
 <div class="card">
     <div class="card-body">
-        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.compras.index'), 'placeholder' => 'Proveedor, sucursal o ID de compra'])
+        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.compras.index'), 'placeholder' => 'Proveedor, empleado o sucursal'])
         @include('admin.compras.partials.tabla')
     </div>
 </div>

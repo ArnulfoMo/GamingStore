@@ -15,16 +15,12 @@ class PromocionesController extends Controller
         $promociones = Promociones::withCount('variantes')
             ->when($buscar !== '', function ($query) use ($buscar) {
                 $like = '%'.addcslashes($buscar, '%_\\').'%';
-                $query->where(function ($filtro) use ($buscar, $like) {
+                $query->where(function ($filtro) use ($like) {
                     $filtro->where('nombre', 'like', $like)
                         ->orWhereHas('variantes', function ($variante) use ($like) {
                             $variante->where('sku', 'like', $like)
                                 ->orWhereHas('productos', fn ($producto) => $producto->where('nombre', 'like', $like));
                         });
-                    if (ctype_digit($buscar)) {
-                        $filtro->orWhere('id', (int) $buscar)
-                            ->orWhereHas('variantes', fn ($variante) => $variante->where('id', (int) $buscar)->orWhere('producto_id', (int) $buscar));
-                    }
                 });
             })
             ->orderByDesc('id')->paginate(15)->withQueryString();

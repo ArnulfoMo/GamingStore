@@ -11,7 +11,7 @@
 <div id="catalogo-status" class="alert d-none" role="status" aria-live="polite"></div>
 <div class="card">
     <div class="card-body">
-        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.categorias.index'), 'placeholder' => 'Nombre, descripción o ID'])
+        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.categorias.index'), 'placeholder' => 'Nombre o descripción'])
         <div data-catalogo-lista data-url="{{ route('admin.categorias.index') }}">
             @include('admin.categorias.partials.tabla')
         </div>

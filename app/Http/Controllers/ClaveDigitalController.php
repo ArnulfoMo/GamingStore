@@ -47,13 +47,11 @@ class ClaveDigitalController extends Controller
             ->when($filtraEstado, fn ($q) => $q->where('estado', (int) $estado))
             ->when($buscar !== '', function ($query) use ($buscar) {
                 $like = '%'.addcslashes($buscar, '%_\\').'%';
-                $query->where(function ($filtro) use ($buscar, $like) {
-                    $filtro->whereHas('productoVariante', function ($variante) use ($buscar, $like) {
+                $query->where(function ($filtro) use ($like) {
+                    $filtro->whereHas('productoVariante', function ($variante) use ($like) {
                         $variante->where('sku', 'like', $like)
                             ->orWhereHas('producto', fn ($producto) => $producto->where('nombre', 'like', $like));
-                        if (ctype_digit($buscar)) $variante->orWhere('id', (int) $buscar)->orWhere('producto_id', (int) $buscar);
                     });
-                    if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar);
                 });
             })
             ->orderByDesc('id')
