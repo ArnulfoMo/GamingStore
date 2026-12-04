@@ -86,9 +86,7 @@ Route::middleware('auth')->group(function () {
 
 
 
-        Route::view('/inventario', 'admin.pendiente', ['titulo' => 'Inventario', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar y administrar las existencias de productos por sucursal.'])->name('inventario.index');
         Route::view('/ventas', 'admin.pendiente', ['titulo' => 'Inventario', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar y administrar las ventas de productos por sucursal.'])->name('ventas.index');
-        Route::view('/claves-digitales', 'admin.pendiente', ['titulo' => 'Claves digitales', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar las licencias y claves digitales de la tienda.'])->name('claves-digitales.index');
         Route::view('/reportes', 'admin.pendiente', ['titulo' => 'Reportes', 'modulo' => 'Reportes', 'descripcion' => 'Desde aquí puedes consultar la actividad y los resultados de Gaming Store.'])->name('reportes.index');
     });
 
