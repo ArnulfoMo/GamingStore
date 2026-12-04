@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClasificacionEsrbController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DesarrolladorController;
 use App\Http\Controllers\DireccionController;
 use App\Http\Controllers\EdicionesController;
@@ -42,7 +43,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'principal'])->name('direcciones.principal');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::view('/', 'admin.index')->name('index');
+        Route::get('/', [DashboardController::class, 'index'])->name('index');
         Route::resource('usuarios', UsuarioController::class)
             ->only(['index', 'update'])
             ->parameters(['usuarios' => 'usuario']);
