@@ -23,6 +23,11 @@ class CompraController extends Controller
      */
     public function index(Request $request)
     {
+        $compras = Compra::with([
+            'proveedor',
+            'sucursal',
+            'empleado'
+        ])->orderBy('id', 'desc')->paginate(10);
         $alcance = AlcanceSucursal::de(auth()->user());
         $buscar = trim((string) $request->query('buscar', ''));
 
