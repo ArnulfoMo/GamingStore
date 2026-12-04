@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Carrito;
 use App\Models\ListaDeseo;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
