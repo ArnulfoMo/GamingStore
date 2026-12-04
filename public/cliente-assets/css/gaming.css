@@ -332,8 +332,29 @@
 .launch-video[hidden]{display:none}
 .launch-copy{min-width:0;max-height:100%;overflow:auto}
 @media(max-width:1000px){.launch-stage{height:620px}}
-@media(max-width:680px){.launch-stage{height:720px}.launch-slide{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.launch-screen{height:auto;aspect-ratio:16/9}.launch-copy{overflow:auto}}
+@media(max-width:680px){
+  .launch-stage{height:auto}
+  .launch-slide{height:auto;grid-template-columns:1fr;grid-template-rows:auto auto}
+  .launch-screen{height:auto;min-height:120px;aspect-ratio:auto;align-self:start}
+  .launch-art{position:static;display:block;height:auto}
+  .launch-copy{max-height:none;overflow:visible}
+}
 @media(max-width:1000px){.launch-slide{grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr)}.launch-copy{padding:24px 22px}.game-detail-card{grid-template-columns:1fr}.game-artwork{min-height:0}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.gaming-hub{padding-top:22px}.launch-slide{grid-template-columns:1fr}.launch-screen{width:100%}.launch-screen::after{display:none}.launch-copy{padding:22px}.launch-copy h2{font-size:2rem}.launch-controls{padding:10px}.launch-side-arrow{width:38px;height:48px}.launch-side-arrow-prev{left:9px}.launch-side-arrow-next{right:9px}.platform-strip{padding:16px 0 20px}.catalog-heading{display:block}.catalog-subtitle{display:block;margin-top:5px}.catalog-filters{align-items:stretch}.catalog-filters label:not(.filter-check),.catalog-filters select,.catalog-filters input[type=search]{width:100%}.catalog-filters .filter-check{flex:1 1 40%}.product-grid{grid-template-columns:1fr;gap:14px}.cover{aspect-ratio:1.65/1}.game-detail-container{padding:0 12px}.game-purchase-panel{padding:21px 17px}.game-variant-fields{grid-template-columns:1fr}.game-availability{align-items:flex-start;flex-wrap:wrap}.game-availability strong{width:100%;margin-left:36px;text-align:left}}
+@media(max-width:991px){
+  .gaming-home .navbar>.container{grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
+}
 @media(max-width:767px){.gaming-home .navbar{min-height:68px}.gaming-home .gaming-brand{gap:8px;font-size:1.15rem}.gaming-home .gaming-brand img{width:42px;height:42px}.gaming-home .icon-btn,.gaming-home .navbar-toggler{width:39px;height:39px;font-size:15px}}
-@media(max-width:480px){.platform-strip a{padding:10px 17px;font-size:.92rem}}
+@media(max-width:480px){
+  .gaming-home .navbar>.container{padding-left:12px;padding-right:12px;column-gap:8px}
+  .gaming-home .gaming-brand{gap:6px;font-size:1rem}
+  .gaming-home .gaming-brand img{width:32px;height:32px}
+  .gaming-home .header-actions{gap:4px}
+  .gaming-home .icon-btn,.gaming-home .navbar-toggler{width:32px;height:32px;font-size:14px}
+  .platform-strip a{padding:10px 17px;font-size:.92rem}
+}
+@media(max-width:359px){
+  .gaming-home .gaming-brand{font-size:.8rem}
+  .gaming-home .gaming-brand img{width:28px;height:28px}
+  .gaming-home .icon-btn,.gaming-home .navbar-toggler{width:30px;height:30px}
+}
