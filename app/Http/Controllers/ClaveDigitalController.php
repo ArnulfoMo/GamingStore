@@ -22,6 +22,7 @@ class ClaveDigitalController extends Controller
         $alcance = AlcanceSucursal::de($request->user());
         $sucursalId = $alcance ?? $request->integer('sucursal_id');
         $varianteId = $request->integer('variante_id');
+        $buscar = trim((string) $request->query('buscar', ''));
         $estado = $request->query('estado');
         $filtraEstado = in_array($estado, ['1', '2', '3'], true);
 
@@ -44,6 +45,17 @@ class ClaveDigitalController extends Controller
             ->when($sucursalId, fn ($q) => $q->where('sucursal_id', $sucursalId))
             ->when($varianteId, fn ($q) => $q->where('producto_variante_id', $varianteId))
             ->when($filtraEstado, fn ($q) => $q->where('estado', (int) $estado))
+            ->when($buscar !== '', function ($query) use ($buscar) {
+                $like = '%'.addcslashes($buscar, '%_\\').'%';
+                $query->where(function ($filtro) use ($buscar, $like) {
+                    $filtro->whereHas('productoVariante', function ($variante) use ($buscar, $like) {
+                        $variante->where('sku', 'like', $like)
+                            ->orWhereHas('producto', fn ($producto) => $producto->where('nombre', 'like', $like));
+                        if (ctype_digit($buscar)) $variante->orWhere('id', (int) $buscar)->orWhere('producto_id', (int) $buscar);
+                    });
+                    if (ctype_digit($buscar)) $filtro->orWhere('id', (int) $buscar);
+                });
+            })
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
@@ -58,7 +70,7 @@ class ClaveDigitalController extends Controller
         $sucursales = Sucursal::where('activo', 1)->when($alcance, fn ($q) => $q->whereKey($alcance))->orderBy('nombre')->get();
 
         return view('admin.claves-digitales.index', compact(
-            'resumen', 'claves', 'variantes', 'sucursales', 'sucursalId', 'varianteId', 'estado'
+            'resumen', 'claves', 'variantes', 'sucursales', 'sucursalId', 'varianteId', 'estado', 'buscar'
         ));
     }
 

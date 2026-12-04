@@ -6,6 +6,7 @@ use App\Models\Carrito;
 use App\Models\CarritoDetalle;
 use App\Models\Productos;
 use App\Models\Producto_variantes;
+use App\Services\PrecioPromocionalService;
 use Illuminate\Http\Request;
 
 class CarritoController extends Controller
@@ -20,7 +21,7 @@ class CarritoController extends Controller
     }
 
     // Convierte el carrito en un arreglo listo para enviar como JSON
-    private function armarResumen(Carrito $carrito): array
+    private function armarResumen(Carrito $carrito, PrecioPromocionalService $preciosPromocionales): array
     {
         $detalles = $carrito->detalles()->with('variante')->get();
 
@@ -28,9 +29,11 @@ class CarritoController extends Controller
         $nombres = Productos::whereIn('id', $detalles->pluck('variante.producto_id'))
             ->pluck('nombre', 'id');
 
-        $items = $detalles->map(function ($d) use ($nombres) {
+        $precios = $preciosPromocionales->paraVariantes($detalles->pluck('producto_variante_id'));
+        $items = $detalles->map(function ($d) use ($nombres, $precios) {
             $v = $d->variante;
-            $precio = (float) $v->precio;
+            $precioPromo = $precios[$v->id] ?? ['precio' => (float) $v->precio, 'precio_original' => (float) $v->precio, 'promocion' => null, 'vence' => null];
+            $precio = $precioPromo['precio'];
 
             return [
                 'id'       => $d->id,
@@ -39,6 +42,9 @@ class CarritoController extends Controller
                 'sku'      => $v->sku,
                 'formato'  => $v->formato == 1 ? 'Físico' : 'Digital',
                 'precio'   => $precio,
+                'precio_original' => $precioPromo['precio_original'],
+                'promocion' => $precioPromo['promocion'],
+                'vence_promocion' => $precioPromo['vence'],
                 'cantidad' => $d->cantidad,
                 'subtotal' => round($precio * $d->cantidad, 2),
             ];
@@ -60,7 +66,7 @@ class CarritoController extends Controller
     // GET: devuelve el carrito en JSON
     public function resumen()
     {
-        return response()->json($this->armarResumen($this->carritoActivo()));
+        return response()->json($this->armarResumen($this->carritoActivo(), app(PrecioPromocionalService::class)));
     }
 
     // POST: agrega una variante (o suma si ya estaba)
@@ -82,7 +88,7 @@ class CarritoController extends Controller
         $detalle->cantidad = min(($detalle->cantidad ?? 0) + $datos['cantidad'], 10);
         $detalle->save();
 
-        return response()->json($this->armarResumen($carrito));
+        return response()->json($this->armarResumen($carrito, app(PrecioPromocionalService::class)));
     }
 
     // PATCH: cambia la cantidad de un renglón
@@ -96,7 +102,7 @@ class CarritoController extends Controller
 
         $detalle->update($datos);
 
-        return response()->json($this->armarResumen($detalle->carrito));
+        return response()->json($this->armarResumen($detalle->carrito, app(PrecioPromocionalService::class)));
     }
 
     // DELETE: quita un renglón
@@ -107,7 +113,7 @@ class CarritoController extends Controller
         $carrito = $detalle->carrito;
         $detalle->delete();
 
-        return response()->json($this->armarResumen($carrito));
+        return response()->json($this->armarResumen($carrito, app(PrecioPromocionalService::class)));
     }
 
     // Seguridad: el renglón debe ser del carrito activo del usuario actual

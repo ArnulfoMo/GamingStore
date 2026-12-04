@@ -16,7 +16,7 @@
                                     @if ($producto->videojuego_id && $producto->trailer_embed_url)<div class="product-preview" data-trailer-preview aria-hidden="true"></div>@endif
                                     <span class="cover-title"><small>{{ $producto->videojuego_id ? 'GAMINGSTORE' : 'EQUIPO GAMING' }}</small>{{ $producto->nombre }}</span>
                                 </div>
-                                <div class="product-info"><span class="badge">{{ $producto->videojuego_id ? 'Videojuego' : 'Accesorio' }} @if ($producto->en_oferta) · Oferta @endif</span><h3 class="product-name">{{ $producto->nombre }}</h3><div class="product-meta">{{ $producto->plataformas ?: 'Varias plataformas' }}</div><div class="product-price"><span>Desde L {{ number_format((float) $producto->precio, 2) }}</span><small>{{ $producto->formatos ?: 'Disponible' }}</small></div></div>
+                                <div class="product-info"><span class="badge">{{ $producto->videojuego_id ? 'Videojuego' : 'Accesorio' }} @if ($producto->en_oferta) · Oferta @endif</span><h3 class="product-name">{{ $producto->nombre }}</h3><div class="product-meta">{{ $producto->plataformas ?: 'Varias plataformas' }}</div><div class="product-price">@if ($producto->en_oferta)<del class="promo-price-old">Desde L {{ number_format((float) $producto->precio_original, 2) }}</del>@endif<span class="{{ $producto->en_oferta ? 'promo-price-current' : '' }}">Desde L {{ number_format((float) $producto->precio, 2) }}</span><small>{{ $producto->formatos ?: 'Disponible' }}</small></div></div>
                             </a>
                         </article>
                     @endforeach

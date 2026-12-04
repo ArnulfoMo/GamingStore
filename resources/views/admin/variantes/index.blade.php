@@ -7,6 +7,7 @@
 @section('contenido')
 <div class="card border"><div class="card-body">
     @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @include('admin.partials.filtro-busqueda', ['accion' => route('admin.variantes.index'), 'placeholder' => 'Producto, SKU, plataforma o edición'])
     <div class="table-responsive"><table class="table align-middle">
         <thead><tr><th>Producto</th><th>Plataforma</th><th>Edición</th><th>Formato</th><th>SKU</th><th>Precio</th><th>Estado</th><th></th></tr></thead>
         <tbody>@forelse ($variantes as $variante)

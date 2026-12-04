@@ -11,6 +11,7 @@
 <div id="catalogo-status" class="alert d-none" role="status" aria-live="polite"></div>
 <div class="card">
     <div class="card-body">
+        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.desarrolladores.index'), 'placeholder' => 'Nombre o ID de desarrollador'])
         <div data-catalogo-lista data-url="{{ route('admin.desarrolladores.index') }}">
             @include('admin.desarrolladores.partials.tabla')
         </div>

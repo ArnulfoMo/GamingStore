@@ -2,45 +2,51 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ProductoVarianteRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ProductosVariantesController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $buscar = trim((string) $request->query('buscar', ''));
         $variantes = DB::table('producto_variantes as pv')
             ->join('productos as p', 'p.id', '=', 'pv.producto_id')
             ->leftJoin('plataformas as pl', 'pl.id', '=', 'pv.plataforma_id')
             ->leftJoin('ediciones as e', 'e.id', '=', 'pv.edicion_id')
             ->select('pv.*', 'p.nombre as producto', 'pl.nombre as plataforma', 'e.nombre as edicion')
-            ->orderByDesc('pv.id')->paginate(15);
+            ->when($buscar !== '', function ($query) use ($buscar) {
+                $like = '%'.addcslashes($buscar, '%_\\').'%';
+                $query->where(function ($filtro) use ($buscar, $like) {
+                    $filtro->where('p.nombre', 'like', $like)
+                        ->orWhere('pv.sku', 'like', $like)
+                        ->orWhere('pl.nombre', 'like', $like)
+                        ->orWhere('e.nombre', 'like', $like);
+                    if (ctype_digit($buscar)) {
+                        $filtro->orWhere('pv.id', (int) $buscar)->orWhere('pv.producto_id', (int) $buscar);
+                    }
+                });
+            })
+            ->orderByDesc('pv.id')->paginate(15)->withQueryString();
 
         return view('admin.variantes.index', compact('variantes'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $productos = DB::table('productos')->where('activo', 1)->orderBy('nombre')->get();
+        $productoSeleccionado = $request->integer('producto_id');
+        $productos = DB::table('productos')->where('activo', 1)
+            ->when($productoSeleccionado, fn ($query) => $query->orWhere('id', $productoSeleccionado))
+            ->orderBy('nombre')->get();
         $plataformas = DB::table('plataformas')->where('activo', 1)->orderBy('nombre')->get();
         $ediciones = DB::table('ediciones as e')->join('videojuegos as v', 'v.id', '=', 'e.videojuego_id')->orderBy('v.nombre')->orderBy('e.nombre')->get(['e.id', 'e.nombre', 'v.nombre as videojuego']);
-        return view('admin.variantes.create', compact('productos', 'plataformas', 'ediciones'));
+        return view('admin.variantes.create', compact('productos', 'plataformas', 'ediciones', 'productoSeleccionado'));
     }
 
-    public function store(Request $request)
+    public function store(ProductoVarianteRequest $request)
     {
-        $datos = $request->validate([
-            'producto_id' => 'required|exists:productos,id',
-            'plataforma_id' => 'nullable|exists:plataformas,id',
-            'edicion_id' => 'nullable|exists:ediciones,id',
-            'sku' => 'required|string|max:80|unique:producto_variantes,sku',
-            'codigo_barras' => 'nullable|string|max:100',
-            'nombre_variante' => 'nullable|string|max:150',
-            'formato' => 'required|integer|in:1,2',
-            'precio' => 'required|numeric|min:0',
-            'fecha_disponibilidad' => 'nullable|date',
-            'activo' => 'required|integer|in:0,1',
-        ]);
+        $datos = $request->validated();
 
         $id = DB::table('producto_variantes')->insertGetId($datos);
         return redirect()->route('admin.variantes.edit', $id)->with('success', 'Variante creada correctamente.');
@@ -55,20 +61,9 @@ class ProductosVariantesController extends Controller
         return view('admin.variantes.edit', compact('variante', 'productos', 'plataformas', 'ediciones'));
     }
 
-    public function update(Request $request, int $variante)
+    public function update(ProductoVarianteRequest $request, int $variante)
     {
-        $datos = $request->validate([
-            'producto_id' => 'required|exists:productos,id',
-            'plataforma_id' => 'nullable|exists:plataformas,id',
-            'edicion_id' => 'nullable|exists:ediciones,id',
-            'sku' => 'required|string|max:80|unique:producto_variantes,sku,'.$variante,
-            'codigo_barras' => 'nullable|string|max:100',
-            'nombre_variante' => 'nullable|string|max:150',
-            'formato' => 'required|integer|in:1,2',
-            'precio' => 'required|numeric|min:0',
-            'fecha_disponibilidad' => 'nullable|date',
-            'activo' => 'required|integer|in:0,1',
-        ]);
+        $datos = $request->validated();
 
         DB::table('producto_variantes')->where('id', $variante)->update($datos);
         return redirect()->route('admin.variantes.edit', $variante)->with('success', 'Variante actualizada correctamente.');

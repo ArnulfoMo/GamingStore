@@ -16,6 +16,7 @@
 
 <div class="card border">
     <div class="card-body">
+        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.usuarios.index'), 'placeholder' => 'Nombre, gamertag, correo o rol'])
         <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
             <h2 class="h5 mb-0">Cuentas registradas</h2>
             <span class="text-secondary">{{ $usuarios->total() }} usuarios</span>
