@@ -261,7 +261,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const button = event.target.closest('[data-purchase-action]');
         if (!button || button.disabled) return;
 
-        if (actions.dataset.authenticated !== 'true') {
+        const action = button.dataset.purchaseAction;
+        if (action === 'wishlist' && actions.dataset.authenticated !== 'true') {
             window.location.assign(actions.dataset.loginUrl);
             return;
         }
@@ -272,7 +273,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const action = button.dataset.purchaseAction;
         const url = action === 'wishlist' ? actions.dataset.wishlistUrl : actions.dataset.cartUrl;
         button.disabled = true;
         showFeedback('Procesando…');
@@ -308,7 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateCount('.js-cart-count', result.cantidad);
                 showFeedback('Se agregó al carrito.');
                 if (action === 'buy') {
-                    window.location.assign(actions.dataset.cartPage);
+                    window.location.assign(actions.dataset.checkoutUrl);
                     return;
                 }
             }

@@ -59,7 +59,7 @@
             <p class="game-promo-expiry" id="productPromoExpiry" @if (!$variante->promocion) hidden @endif>@if ($variante->promocion)Promoción «{{ $variante->promocion }}» válida hasta el {{ \Illuminate\Support\Carbon::parse($variante->vence_promocion)->format('d/m/Y H:i') }}.@endif</p>
             <div class="game-purchase-actions" data-purchase-actions
                  data-cart-url="{{ route('carrito.agregar') }}"
-                 data-cart-page="{{ route('carrito.index') }}"
+                 data-checkout-url="{{ route('checkout.index') }}"
                  data-wishlist-url="{{ route('lista-deseos.agregar') }}"
                  data-login-url="{{ route('login') }}"
                  data-csrf="{{ csrf_token() }}"

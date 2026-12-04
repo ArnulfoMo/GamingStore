@@ -18,8 +18,20 @@
         <div class="admin-welcome-art" aria-hidden="true"><div class="admin-orbit"></div><i class="bi bi-controller"></i><span>GAMING STORE</span></div>
     </section>
 
-    <section class="row g-3 mt-1 mb-3" aria-label="Resumen de actividad">
-        <div class="col-sm-6 col-xl-3">
+    <section class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 row-cols-xxl-5 g-3 mt-1 mb-3" aria-label="Resumen de actividad">
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Ingresos totales</h2>
+                        <i class="bi bi-wallet2 fs-4 text-success" aria-hidden="true"></i>
+                    </div>
+                    <p class="h4 fw-bold text-light text-break mb-2">L {{ number_format($ingresosTotales, 2) }}</p>
+                    <p class="small text-body-secondary mb-0">Pagos aprobados de todos los meses</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
             <div class="card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
@@ -31,7 +43,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col">
             <div class="card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
@@ -43,7 +55,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col">
             <div class="card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
@@ -55,7 +67,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col">
             <div class="card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
@@ -68,7 +80,7 @@
             </div>
         </div>
     </section>
-    <p class="small text-body-secondary mb-4">Los ingresos y las ventas del mes excluyen las ventas canceladas y reembolsadas.</p>
+    <p class="small text-body-secondary mb-4">Los ingresos totales, los ingresos del mes y las ventas del mes excluyen las ventas canceladas y reembolsadas.</p>
 
     <section class="card mb-4" aria-labelledby="ultimas-ventas-titulo">
         <div class="card-body">

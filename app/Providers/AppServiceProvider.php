@@ -24,7 +24,7 @@ class AppServiceProvider extends ServiceProvider
     {
         View::composer('layouts.cliente', function ($vista) {
             $usuario = auth()->user();
-            $cantidadCarrito = 0;
+            $cantidadCarrito = array_sum(session('carrito_invitado', []));
             $cantidadDeseos = 0;
 
             if ($usuario) {

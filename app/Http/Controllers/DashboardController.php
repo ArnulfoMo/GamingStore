@@ -15,6 +15,10 @@ class DashboardController extends Controller
         $inicioMes = $fechaActual->copy()->startOfMonth()->utc();
         $finMes = $fechaActual->copy()->endOfMonth()->utc();
 
+        $ingresosTotales = Pago::where('estado', Pago::APROBADO)
+            ->whereHas('venta', fn ($venta) => $venta->whereNotIn('estado', [5, 6]))
+            ->sum('monto');
+
         $ingresosMes = Pago::where('estado', Pago::APROBADO)
             ->whereBetween('fecha_pago', [$inicioMes, $finMes])
             ->whereHas('venta', fn ($venta) => $venta->whereNotIn('estado', [5, 6]))
@@ -30,7 +34,7 @@ class DashboardController extends Controller
         $ultimasVentas = Venta::with('usuario')->orderByDesc('fecha')->orderByDesc('id')->limit(5)->get();
 
         return view('admin.index', compact(
-            'fechaActual', 'ingresosMes', 'ventasMes', 'usuariosRegistrados', 'alertasInventario', 'ultimasVentas',
+            'fechaActual', 'ingresosTotales', 'ingresosMes', 'ventasMes', 'usuariosRegistrados', 'alertasInventario', 'ultimasVentas',
         ));
     }
 }
