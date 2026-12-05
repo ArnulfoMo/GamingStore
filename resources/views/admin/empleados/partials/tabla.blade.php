@@ -27,13 +27,34 @@
                     <td>{{ $empleado->cargo }}</td>
                     <td>L. {{ number_format((float) $empleado->salario, 2) }}</td>
                     <td>
-                        <div class="d-flex flex-wrap gap-2">
-                            <a href="{{ route('admin.empleados.show', $empleado) }}" class="btn btn-outline-light btn-sm">Ver</a>
-                            <a href="{{ route('admin.empleados.edit', $empleado) }}" class="btn btn-outline-light btn-sm">Editar</a>
-                            <form action="{{ route('admin.empleados.destroy', $empleado) }}" method="POST" onsubmit="return confirm('¿Estás seguro de eliminar este empleado?')">
+                        <div class="d-flex flex-nowrap align-items-center gap-2">
+                            <a href="{{ route('admin.empleados.show', $empleado) }}"
+                               class="btn btn-outline-info btn-sm d-inline-flex align-items-center justify-content-center p-0"
+                               style="width:34px;height:34px"
+                               data-catalogo-modal data-titulo="Detalle de empleado"
+                               title="Ver" aria-label="Ver empleado">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </a>
+
+                            <a href="{{ route('admin.empleados.edit', $empleado) }}"
+                               class="btn btn-outline-warning btn-sm d-inline-flex align-items-center justify-content-center p-0"
+                               style="width:34px;height:34px"
+                               data-catalogo-modal data-titulo="Editar empleado"
+                               title="Editar" aria-label="Editar empleado">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+
+                            <form action="{{ route('admin.empleados.destroy', $empleado) }}" method="POST"
+                                  class="d-flex m-0" data-catalogo-form
+                                  onsubmit="return confirm('¿Estás seguro de eliminar este empleado?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+                                <button type="submit"
+                                        class="btn btn-outline-danger btn-sm d-inline-flex align-items-center justify-content-center p-0"
+                                        style="width:34px;height:34px"
+                                        title="Eliminar" aria-label="Eliminar empleado">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
                             </form>
                         </div>
                     </td>

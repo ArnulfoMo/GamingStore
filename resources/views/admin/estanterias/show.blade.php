@@ -1,95 +1,31 @@
+@extends(request()->ajax() ? 'layouts.modal' : 'layouts.admin')
 
-@extends('layouts.admin')
-
-@section('titulo', 'Detalles de estantería')
+@section('titulo', 'Detalle de estantería')
+@section('page-title', 'Detalle de estantería')
 
 @section('contenido')
-
-<div class="container-fluid px-4">
-
-    <h1 class="mt-4">Detalles de estantería</h1>
-
-    <ol class="breadcrumb mb-4">
-        <li class="breadcrumb-item">
-            <a href="{{ route('admin.index') }}">Panel administrativo</a>
-        </li>
-        <li class="breadcrumb-item">
-            <a href="{{ route('admin.estanterias.index') }}">Estanterías</a>
-        </li>
-        <li class="breadcrumb-item active">Detalles</li>
-    </ol>
-
-    <div class="card mb-4">
-
-        <div class="card-header">
-            <i class="fas fa-warehouse me-1"></i>
-            Información de la estantería
-        </div>
-
-        <div class="card-body">
-
-            <div class="row">
-
-                <div class="col-md-6 mb-3">
-                    <strong>Código:</strong>
-                    <p>{{ $estanteria->codigo }}</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Sucursal:</strong>
-                    <p>{{ $estanteria->sucursal->nombre ?? 'Sin sucursal' }}</p>
-                </div>
-
-                <div class="col-md-4 mb-3">
-                    <strong>Pasillo:</strong>
-                    <p>{{ $estanteria->pasillo ?? 'No especificado' }}</p>
-                </div>
-
-                <div class="col-md-4 mb-3">
-                    <strong>Estante:</strong>
-                    <p>{{ $estanteria->estante }}</p>
-                </div>
-
-                <div class="col-md-4 mb-3">
-                    <strong>Nivel:</strong>
-                    <p>{{ $estanteria->nivel ?? 'No especificado' }}</p>
-                </div>
-
-                <div class="col-md-12 mb-3">
-                    <strong>Descripción:</strong>
-                    <p>{{ $estanteria->descripcion ?? 'Sin descripción' }}</p>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <strong>Estado:</strong>
-
-                    @if($estanteria->activo)
-                        <span class="badge bg-success">Activa</span>
-                    @else
-                        <span class="badge bg-danger">Inactiva</span>
-                    @endif
-
-                </div>
-
-            </div>
-
-            <div class="d-flex justify-content-end gap-2">
-
-                <a href="{{ route('admin.estanterias.index') }}"
-                   class="btn btn-secondary">
-                    Volver
-                </a>
-
-                <a href="{{ route('admin.estanterias.edit', $estanteria) }}"
-                   class="btn btn-warning">
-                    Editar estantería
-                </a>
-
-            </div>
-
+<div class="card">
+    <div class="card-body">
+        <dl class="row text-break">
+            <dt class="col-sm-4">Sucursal</dt>
+            <dd class="col-sm-8">{{ $estanteria->sucursal->nombre ?? 'Sin sucursal' }}</dd>
+            <dt class="col-sm-4">Código</dt>
+            <dd class="col-sm-8">{{ $estanteria->codigo }}</dd>
+            <dt class="col-sm-4">Pasillo</dt>
+            <dd class="col-sm-8">{{ $estanteria->pasillo ?: 'No especificado' }}</dd>
+            <dt class="col-sm-4">Estante</dt>
+            <dd class="col-sm-8">{{ $estanteria->estante }}</dd>
+            <dt class="col-sm-4">Nivel</dt>
+            <dd class="col-sm-8">{{ $estanteria->nivel ?: 'No especificado' }}</dd>
+            <dt class="col-sm-4">Descripción</dt>
+            <dd class="col-sm-8">{{ $estanteria->descripcion ?: 'Sin descripción' }}</dd>
+            <dt class="col-sm-4">Estado</dt>
+            <dd class="col-sm-8">{{ $estanteria->activo ? 'Activa' : 'Inactiva' }}</dd>
+        </dl>
+        <div class="d-flex flex-wrap justify-content-end gap-2">
+            <a href="{{ route('admin.estanterias.index') }}" class="btn btn-outline-light" data-catalogo-cerrar>Volver</a>
+            <a href="{{ route('admin.estanterias.edit', $estanteria) }}" class="btn btn-primary" data-catalogo-modal data-titulo="Editar estantería">Editar</a>
         </div>
     </div>
-
 </div>
-
 @endsection

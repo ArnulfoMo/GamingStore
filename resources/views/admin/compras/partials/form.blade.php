@@ -12,6 +12,17 @@
             : [['producto_variante_id' => '', 'cantidad' => 1, 'costo_unitario' => '']];
     }
     $filas = array_values($filas);
+
+    // Al editar se deduce el tipo de ISV con que se guardó la compra
+    $modoIsv = old('tasa_isv');
+    if ($modoIsv === null) {
+        if ($compra->exists) {
+            $es15 = abs((float) $compra->impuesto - round((float) $compra->subtotal * 0.15, 2)) < 0.005;
+            $modoIsv = $es15 ? '0.15' : (((float) $compra->impuesto == 0.0) ? '0' : 'manual');
+        } else {
+            $modoIsv = '0.15';
+        }
+    }
 @endphp
 
 <div class="card mb-4">
@@ -49,7 +60,7 @@
                 <select id="empleado_id" name="empleado_id" class="form-select @error('empleado_id') is-invalid @enderror">
                     <option value="">Sin asignar</option>
                     @foreach ($empleados as $empleado)
-                        <option value="{{ $empleado->id }}" @selected(old('empleado_id', $compra->empleado_id) == $empleado->id)>{{ $empleado->nombre_completo }}</option>
+                        <option value="{{ $empleado->id }}" data-sucursal="{{ $empleado->sucursal_id }}" @selected(old('empleado_id', $compra->empleado_id) == $empleado->id)>{{ $empleado->nombre_completo }}</option>
                     @endforeach
                 </select>
                 @error('empleado_id')
@@ -106,8 +117,18 @@
                 <label for="subtotalGeneral" class="form-label">Subtotal</label>
                 <input type="text" id="subtotalGeneral" class="form-control mb-2" value="0.00" readonly>
 
+                <label for="tasa_isv" class="form-label">ISV</label>
+                <select id="tasa_isv" name="tasa_isv" class="form-select mb-2 @error('tasa_isv') is-invalid @enderror">
+                    <option value="0.15" @selected($modoIsv === '0.15')>ISV 15%</option>
+                    <option value="0" @selected($modoIsv === '0')>Exento (0%)</option>
+                    <option value="manual" @selected($modoIsv === 'manual')>Manual</option>
+                </select>
+                @error('tasa_isv')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+
                 <label for="impuesto" class="form-label">Impuesto (L.)</label>
-                <input type="number" id="impuesto" name="impuesto" class="form-control mb-2 @error('impuesto') is-invalid @enderror" value="{{ old('impuesto', $compra->impuesto ?? 0) }}" min="0" step="0.01">
+                <input type="number" id="impuesto" name="impuesto" class="form-control mb-2 @error('impuesto') is-invalid @enderror" value="{{ old('impuesto', $compra->impuesto ?? 0) }}" min="0" step="0.01" @if ($modoIsv !== 'manual') readonly @endif>
                 @error('impuesto')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
