@@ -122,78 +122,62 @@
                     competitivos y una experiencia de compra segura.
                 </p>
 
-                <div class="social-links">
-                    <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-                    <a href="#" aria-label="X"><i class="fab fa-x-twitter"></i></a>
-                    <a href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
-                    <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-                </div>
             </div>
 
             <div class="col-lg-2 col-md-6 col-6">
                 <h6>Comprar</h6>
                 <ul class="footer-links">
-                    <li><a href="#">Videojuegos</a></li>
-                    <li><a href="#">Consolas</a></li>
-                    <li><a href="#">Accesorios</a></li>
-                    <li><a href="#">Productos gaming</a></li>
-                    <li><a href="#">Ofertas</a></li>
+                    <li><a href="{{ route('inicio') }}#catalogo">Catálogo</a></li>
+                    <li><a href="{{ route('inicio', ['formato' => 1]) }}#catalogo">Productos físicos</a></li>
+                    <li><a href="{{ route('inicio', ['formato' => 2]) }}#catalogo">Productos digitales</a></li>
+                    <li><a href="{{ route('inicio', ['ofertas' => 1]) }}#catalogo">Ofertas</a></li>
+                    <li><a href="{{ route('inicio', ['nuevos' => 1]) }}#catalogo">Novedades</a></li>
                 </ul>
             </div>
 
             <div class="col-lg-2 col-md-6 col-6">
-                <h6>Empresa</h6>
+                <h6>Mi cuenta</h6>
                 <ul class="footer-links">
-                    <li><a href="#">Sobre nosotros</a></li>
-                    <li><a href="#">Contacto</a></li>
-                    <li><a href="#">Preguntas frecuentes</a></li>
+                    <li><a href="{{ route('perfil.edit') }}">Mi perfil</a></li>
+                    <li><a href="{{ route('direcciones.index') }}">Mis direcciones</a></li>
                     <li><a href="{{ route('carrito.index') }}">Tu carrito</a></li>
                     <li><a href="{{ route('lista-deseos.index') }}">Lista de deseos</a></li>
+                    <li><a href="{{ route('licencias.index') }}">Mis juegos y licencias</a></li>
                 </ul>
             </div>
 
             <div class="col-lg-4 col-md-6">
-                <h6>Contáctanos</h6>
+                <h6>Nuestra tienda</h6>
 
                 <ul class="footer-links footer-contact list-unstyled">
                     <li>
                         <i class="fas fa-location-dot"></i>
-                        <span>Honduras</span>
+                        <span>Colonia Los Robles, Tegucigalpa, Honduras</span>
                     </li>
                     <li>
                         <i class="fas fa-phone"></i>
-                        <span>Teléfono de contacto</span>
+                        <span>+504 2225-7080</span>
                     </li>
                     <li>
                         <i class="fas fa-envelope"></i>
-                        <span>Correo de contacto</span>
+                        <span>ventas@gamingstore.hn</span>
                     </li>
                     <li>
                         <i class="fas fa-clock"></i>
-                        <span>Horario de atención por definir</span>
+                        <span>Lunes a sábado, de 9:00 a. m. a 6:00 p. m.</span>
                     </li>
                 </ul>
 
-                <img src="{{ asset('cliente-assets/images/payments.svg') }}"
-                     alt="Métodos de pago aceptados"
-                     style="width:100%;max-width:300px;opacity:.9"
-                     class="mt-2">
             </div>
 
         </div>
 
         <div class="footer-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span>
-                © <span data-year>2026</span>
+                © {{ date('Y') }}
                 Gaming Store. Todos los derechos reservados.
             </span>
 
-            <span class="d-flex gap-3">
-                <a href="#">Política de privacidad</a>
-                <a href="#">Términos y condiciones</a>
-                <a href="#">Política de envíos</a>
-            </span>
         </div>
     </div>
 </footer>

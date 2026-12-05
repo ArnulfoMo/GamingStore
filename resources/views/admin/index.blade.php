@@ -18,7 +18,7 @@
         <div class="admin-welcome-art" aria-hidden="true"><div class="admin-orbit"></div><i class="bi bi-controller"></i><span>GAMING STORE</span></div>
     </section>
 
-    <section class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 row-cols-xxl-5 g-3 mt-1 mb-3" aria-label="Resumen de actividad">
+    <section class="admin-dashboard-kpis row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mt-1 mb-3" aria-label="Resumen de actividad">
         <div class="col">
             <div class="card h-100">
                 <div class="card-body">
@@ -26,7 +26,7 @@
                         <h2 class="h6 text-light mb-0">Ingresos totales</h2>
                         <i class="bi bi-wallet2 fs-4 text-success" aria-hidden="true"></i>
                     </div>
-                    <p class="h4 fw-bold text-light text-break mb-2">L {{ number_format($ingresosMes, 2) }}</p>
+                    <p class="h4 fw-bold text-light text-break mb-2">L {{ number_format($ingresosTotales, 2) }}</p>
                     <p class="small text-body-secondary mb-0">Pagos aprobados de todos los meses</p>
                 </div>
             </div>
@@ -77,7 +77,7 @@
                         <h2 class="h6 text-light mb-0">Ingresos del mes</h2>
                         <i class="bi bi-cash-stack fs-4 text-success" aria-hidden="true"></i>
                     </div>
-                    <p class="h4 fw-bold text-light text-break mb-2">L {{ number_format($ventasMes, 2) }}</p>
+                    <p class="h4 fw-bold text-light text-break mb-2">L {{ number_format($ingresosMes, 2) }}</p>
                     <p class="small text-body-secondary mb-0">Pagos aprobados de {{ $fechaActual->format('m/Y') }}</p>
                 </div>
             </div>
@@ -120,7 +120,10 @@
         </div>
 
 
-        {{--6.2--}}
+    </section>
+    <p class="small text-body-secondary mb-4">Los ingresos totales, los ingresos del mes y las ventas del mes excluyen las ventas canceladas y reembolsadas.</p>
+
+    <section class="row g-3 mb-4" aria-label="Gráficos de ventas">
         <div class="col-12 col-xl-6">
             <div class="card h-100">
                 <div class="card-body">
@@ -145,6 +148,9 @@
                 </div>
             </div>
         </div>
+    </section>
+
+    <section class="row g-3 mb-4" aria-label="Sugerencias y promociones">
         <div class="col-12 col-xl-6">
             <div class="card h-100">
                 <div class="card-body">
@@ -187,7 +193,7 @@
                         <i class="bi bi-tags fs-4 text-info" aria-hidden="true"></i>
                     </div>
 
-                    @forelse ($promocionesActivas as $promocion)
+                    @forelse ($promocionesActivas->take(5) as $promocion)
                         <div class="py-3 border-bottom border-secondary">
                             <div class="d-flex justify-content-between align-items-center gap-2">
                                 <p class="text-light fw-semibold mb-1">
@@ -213,14 +219,17 @@
                             No hay promociones activas actualmente.
                         </p>
                     @endforelse
+
+                    @if ($promocionesActivas->count() > 5)
+                        <p class="small text-body-secondary mt-3 mb-2">Mostrando 5 de {{ $promocionesActivas->count() }} promociones activas.</p>
+                    @endif
+                    <a href="{{ route('admin.promociones.index') }}" class="d-inline-block mt-2">Ver todas las promociones <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
                 </div>
             </div>
         </div>
         
         
     </section>
-    <p class="small text-body-secondary mb-4">Los ingresos totales, los ingresos del mes y las ventas del mes excluyen las ventas canceladas y reembolsadas.</p>
-
     <section class="card mb-4" aria-labelledby="ultimas-ventas-titulo">
         <div class="card-body">
             <h2 id="ultimas-ventas-titulo" class="h5 text-light mb-3">Últimas 5 ventas</h2>

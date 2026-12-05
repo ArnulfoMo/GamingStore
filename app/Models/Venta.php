@@ -94,10 +94,22 @@ class Venta extends Model
        return $this->belongsTo(Empleado::class, 'empleado_id'); 
     }
 
+<<<<<<< HEAD
     public function sucursal()
     {
         return $this->belongsTo(Sucursal::class, 'sucursal_id');
     }
+=======
+     public function empleado() 
+     { 
+       return $this->belongsTo(Empleado::class, 'empleado_id'); 
+     }
+
+     public function sucursal()
+     {
+         return $this->belongsTo(Sucursal::class, 'sucursal_id');
+     }
+>>>>>>> origin/main
 
 
     public function detalles()  

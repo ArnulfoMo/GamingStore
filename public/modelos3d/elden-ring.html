@@ -101,6 +101,9 @@
       </div>
     </div>
 
+    <a href="/" aria-label="Volver a la página principal" class="glass-panel pointer-events-auto inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-red-400">
+      <span aria-hidden="true">←</span> Volver al inicio
+    </a>
   </header>
 
   <!-- Panel Inferior HUD Flotante -->
@@ -134,24 +137,7 @@
           <span id="autorotate-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span>Auto-giro</span>
         </button>
-        <button id="btn-reset" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/15 text-slate-300 transition active:scale-95 md:text-left" title="Reiniciar cámara y arte">
-          Reiniciar
-        </button>
       </div>
-
-      <div class="hidden md:block h-px w-full bg-white/15"></div>
-
-      <!-- Control Deslizante de Radio de Esquinas -->
-      <div class="flex md:flex-col md:items-stretch items-center gap-2 md:gap-1.5 w-full justify-between px-1">
-        <div class="flex items-center justify-between gap-3">
-          <label for="radius-slider" class="text-xs font-medium text-slate-300 whitespace-nowrap">
-            Radio de esquinas
-          </label>
-          <span id="radius-value" class="text-xs font-mono text-red-300 text-right">0.085</span>
-        </div>
-        <input id="radius-slider" type="range" min="0.02" max="0.13" step="0.005" value="0.085" class="w-28 sm:w-32 md:w-full" />
-      </div>
-
     </div>
   </footer>
 
@@ -297,7 +283,7 @@
     let CASE_DEPTH = 0.27;
     const SEGMENTS = 10;
 
-    let currentRadius = 0.085;
+    let currentRadius = 0.13;
 
     // Grupo contenedor de toda la caja
     const caseGroup = new THREE.Group();
@@ -431,7 +417,7 @@
     }
 
     // =========================================================================
-    // 8. INTERFAZ HUD, SLIDER DE RADIO Y CARGA DE IMÁGENES / DRAG & DROP
+    // 8. INTERFAZ HUD Y CARGA DE IMÁGENES / DRAG & DROP
     // =========================================================================
     const toastBox = document.getElementById('toast-box');
     const toastText = document.getElementById('toast-text');
@@ -447,16 +433,6 @@
         toastBox.classList.add('opacity-0', '-translate-y-2');
       }, 2800);
     }
-
-    // Slider de Radio de esquinas
-    const radiusSlider = document.getElementById('radius-slider');
-    const radiusValue = document.getElementById('radius-value');
-
-    radiusSlider.addEventListener('input', (e) => {
-      currentRadius = parseFloat(e.target.value);
-      radiusValue.textContent = currentRadius.toFixed(3);
-      buildCaseGeometry(currentRadius);
-    });
 
     // Botones de vista rápida
     document.getElementById('btn-front').addEventListener('click', () => {
@@ -493,23 +469,6 @@
     btnAutoRotate.addEventListener('click', () => {
       setAutoRotate(!autoRotate);
       showToast(autoRotate ? 'Auto-giro activado' : 'Auto-giro pausado');
-    });
-
-    document.getElementById('btn-reset').addEventListener('click', () => {
-      setAutoRotate(false);
-      currentRadius = 0.085;
-      radiusSlider.value = currentRadius;
-      radiusValue.textContent = currentRadius.toFixed(3);
-
-      // Restaurar la portada y contraportada originales
-      frontPaperMat.map = frontTextures[currentPlatform];
-      frontPaperMat.needsUpdate = true;
-      backPaperMat.map = backTextures[currentPlatform];
-      backPaperMat.needsUpdate = true;
-
-      buildCaseGeometry(currentRadius);
-      animateCameraTo(new THREE.Vector3(0.55, 0.25, 6.2), 0);
-      showToast('Vista y arte originales restaurados');
     });
 
 
