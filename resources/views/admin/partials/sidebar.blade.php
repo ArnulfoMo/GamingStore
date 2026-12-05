@@ -29,6 +29,9 @@
     if (! auth()->user()?->isAdmin()) {
         $menu = [
             ['route' => 'operador.index', 'label' => 'Panel de operador', 'icon' => 'bi-box-seam'],
+            ['route' => 'admin.inventario.index', 'label' => 'Inventario', 'icon' => 'bi-boxes'],
+            ['route' => 'admin.compras.index', 'label' => 'Compras', 'icon' => 'bi-bag'],
+            ['route' => 'admin.claves-digitales.index', 'label' => 'Claves digitales', 'icon' => 'bi-key'],
         ];
     }
 @endphp
