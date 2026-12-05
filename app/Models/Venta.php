@@ -7,34 +7,36 @@ use Illuminate\Database\Eloquent\Model;
 class Venta extends Model
 {
     protected $table = 'ventas';
-    public $timestamps = false; 
+    public $timestamps = false;
 
-    protected $fillable=[
+    protected $fillable = [
         'usuario_id',
         'empleado_id',
-        'sucursal_id', 
-        'direccion_id', 
-        'numero_orden', 
+        'sucursal_id',
+        'direccion_id',
+        'numero_orden',
         'fecha',
-        'tipo_entrega', 
-        'subtotal', 
-        'descuento', 
-        'tasa_isv', 
+        'tipo_entrega',
+        'subtotal',
+        'descuento',
+        'tasa_isv',
         'ISV',
-        'costo_envio', 
-        'total', 
+        'costo_envio',
+        'total',
         'estado',
     ];
 
-    protected $casts = ['fecha' => 'datetime'];
+    protected $casts = [
+        'fecha' => 'datetime',
+    ];
 
     public const ESTADOS = [
-    1 => 'Pendiente',
-    2 => 'Pagada',
-    3 => 'En proceso',
-    4 => 'Completada',
-    5 => 'Cancelada',
-    6 => 'Reembolsada',
+        1 => 'Pendiente',
+        2 => 'Pagada',
+        3 => 'En proceso',
+        4 => 'Completada',
+        5 => 'Cancelada',
+        6 => 'Reembolsada',
     ];
 
     public const TRANSICIONES = [
@@ -79,47 +81,33 @@ class Venta extends Model
         return self::TRANSICIONES[(int) $this->estado] ?? [];
     }
 
-    public function usuario()   
-    { 
-        return $this->belongsTo(User::class, 'usuario_id'); 
+    public function usuario()
+    {
+        return $this->belongsTo(User::class, 'usuario_id');
     }
 
-    public function direccion() 
-    { 
-        return $this->belongsTo(Direccion::class, 'direccion_id'); 
+    public function direccion()
+    {
+        return $this->belongsTo(Direccion::class, 'direccion_id');
     }
 
-    public function empleado() 
-    { 
-       return $this->belongsTo(Empleado::class, 'empleado_id'); 
+    public function empleado()
+    {
+        return $this->belongsTo(Empleado::class, 'empleado_id');
     }
 
-<<<<<<< HEAD
     public function sucursal()
     {
         return $this->belongsTo(Sucursal::class, 'sucursal_id');
     }
-=======
-     public function empleado() 
-     { 
-       return $this->belongsTo(Empleado::class, 'empleado_id'); 
-     }
 
-     public function sucursal()
-     {
-         return $this->belongsTo(Sucursal::class, 'sucursal_id');
-     }
->>>>>>> origin/main
-
-
-    public function detalles()  
-    { 
-        return $this->hasMany(DetalleVenta::class, 'venta_id'); 
+    public function detalles()
+    {
+        return $this->hasMany(DetalleVenta::class, 'venta_id');
     }
 
-    public function pagos()     
-    { 
-        return $this->hasMany(Pago::class, 'venta_id'); 
+    public function pagos()
+    {
+        return $this->hasMany(Pago::class, 'venta_id');
     }
-
 }
