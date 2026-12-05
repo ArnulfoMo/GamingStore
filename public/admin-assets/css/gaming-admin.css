@@ -119,6 +119,8 @@ body { color: #e9ecf5; font-size: 14px; -webkit-font-smoothing: antialiased; }
 .footer-copy-right p { font-size: 11px; color: #8991aa; margin: 0; }
 .footer-copy-right a { color: #b59aff; }
 .card { --bs-card-bg: #191d2c; --bs-card-border-color: #2b3045; --bs-card-border-radius: 13px; }
+.admin-dashboard-kpis .card-body { padding: 20px; }
+.admin-dashboard-kpis .h4 { font-size: 1.5rem; line-height: 1.2; }
 .form-control, .form-select { background-color: #121420; border-color: #363c55; color: #e9ecf5; border-radius: 8px; }
 .form-control:focus, .form-select:focus { background-color: #171a28; border-color: #9369e7; color: #fff; box-shadow: 0 0 0 3px #9369e726; }
 .table { --bs-table-bg: #191d2c; --bs-table-color: #d9ddec; --bs-table-border-color: #2b3045; --bs-table-hover-bg: #24293c; --bs-table-hover-color: #fff; }
