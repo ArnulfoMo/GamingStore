@@ -37,7 +37,7 @@ class ProductosVariantesController extends Controller
             ->when($productoSeleccionado, fn ($query) => $query->orWhere('id', $productoSeleccionado))
             ->orderBy('nombre')->get();
         $plataformas = DB::table('plataformas')->where('activo', 1)->orderBy('nombre')->get();
-        $ediciones = DB::table('ediciones as e')->join('videojuegos as v', 'v.id', '=', 'e.videojuego_id')->orderBy('v.nombre')->orderBy('e.nombre')->get(['e.id', 'e.nombre', 'v.nombre as videojuego']);
+        $ediciones = DB::table('ediciones as e')->join('videojuegos as v', 'v.id', '=', 'e.videojuego_id')->orderBy('v.nombre')->orderBy('e.nombre')->get(['e.id', 'e.nombre', 'e.videojuego_id', 'v.nombre as videojuego']);
         return view('admin.variantes.create', compact('productos', 'plataformas', 'ediciones', 'productoSeleccionado'));
     }
 
@@ -54,7 +54,7 @@ class ProductosVariantesController extends Controller
         $variante = DB::table('producto_variantes')->where('id', $variante)->firstOrFail();
         $productos = DB::table('productos')->orderBy('nombre')->get();
         $plataformas = DB::table('plataformas')->orderBy('nombre')->get();
-        $ediciones = DB::table('ediciones as e')->join('videojuegos as v', 'v.id', '=', 'e.videojuego_id')->orderBy('v.nombre')->orderBy('e.nombre')->get(['e.id', 'e.nombre', 'v.nombre as videojuego']);
+        $ediciones = DB::table('ediciones as e')->join('videojuegos as v', 'v.id', '=', 'e.videojuego_id')->orderBy('v.nombre')->orderBy('e.nombre')->get(['e.id', 'e.nombre', 'e.videojuego_id', 'v.nombre as videojuego']);
         return view('admin.variantes.edit', compact('variante', 'productos', 'plataformas', 'ediciones'));
     }
 
@@ -80,5 +80,18 @@ class ProductosVariantesController extends Controller
 
         DB::table('producto_variantes')->where('id', $variante)->delete();
         return redirect()->route('admin.variantes.index')->with('success', 'Variante eliminada correctamente.');
+    }
+
+    public function toggleStatus(int $variante)
+    {
+        $registro = DB::table('producto_variantes')->where('id', $variante)->firstOrFail();
+        $activo = $registro->activo ? 0 : 1;
+
+        DB::table('producto_variantes')->where('id', $variante)->update(['activo' => $activo]);
+
+        return redirect()->route('admin.variantes.index')->with(
+            'success',
+            $activo ? 'Variante activada correctamente.' : 'Variante desactivada correctamente.'
+        );
     }
 }

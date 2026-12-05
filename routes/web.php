@@ -56,14 +56,22 @@ Route::middleware('auth')->group(function () {
         Route::resource('desarrolladores', DesarrolladorController::class)->parameters(['desarrolladores' => 'desarrollador']);
 
         Route::resource('videojuegos', VideojuegosController::class)->except(['show']);
+        Route::patch('/videojuegos/{videojuego}/estado', [VideojuegosController::class, 'toggleStatus'])
+            ->name('videojuegos.estado');
         Route::resource('productos', ProductosController::class)->except(['show']);
+        Route::patch('/productos/{producto}/estado', [ProductosController::class, 'toggleStatus'])
+            ->name('productos.estado');
         Route::resource('ediciones', EdicionesController::class)
             ->parameters(['ediciones' => 'edicion'])
             ->except(['show']);
         Route::resource('variantes', ProductosVariantesController::class)->parameters(['variantes' => 'variante'])->except(['show']);
+        Route::patch('/variantes/{variante}/estado', [ProductosVariantesController::class, 'toggleStatus'])
+            ->name('variantes.estado');
         Route::resource('promociones', PromocionesController::class)
             ->parameters(['promociones' => 'promocion'])
             ->except(['show']);
+        Route::patch('/promociones/{promocion}/estado', [PromocionesController::class, 'toggleStatus'])
+            ->name('promociones.estado');
 
 
         //envios

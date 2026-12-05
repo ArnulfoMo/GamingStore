@@ -127,6 +127,14 @@ class VideojuegosController extends Controller
         return redirect()->route('admin.videojuegos.index')->with('success', 'Videojuego desactivado correctamente.');
     }
 
+    public function toggleStatus(Videojuegos $videojuego)
+    {
+        $videojuego->update(['activo' => $videojuego->activo ? 0 : 1]);
+        $mensaje = $videojuego->activo ? 'Videojuego activado correctamente.' : 'Videojuego desactivado correctamente.';
+
+        return redirect()->route('admin.videojuegos.index')->with('success', $mensaje);
+    }
+
     private function guardarRelaciones(int $videojuegoId, array $datos): void
     {
         foreach ([

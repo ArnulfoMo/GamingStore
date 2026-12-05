@@ -64,6 +64,16 @@ class PromocionesController extends Controller
         return redirect()->route('admin.promociones.index')->with('success', 'Promoción desactivada correctamente.');
     }
 
+    public function toggleStatus(Promociones $promocion)
+    {
+        $promocion->update(['activo' => $promocion->activo ? 0 : 1]);
+
+        return redirect()->route('admin.promociones.index')->with(
+            'success',
+            $promocion->activo ? 'Promoción activada correctamente.' : 'Promoción desactivada correctamente.'
+        );
+    }
+
     private function variantesDisponibles()
     {
         return DB::table('producto_variantes as pv')

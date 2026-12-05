@@ -43,6 +43,12 @@
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Desactivar</button>
                                     </form>
+                                @else
+                                    <form method="POST" action="{{ route('admin.promociones.estado', ['promocion' => $promocion->id]) }}" class="d-inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Activar</button>
+                                    </form>
                                 @endif
                             </td>
                         </tr>

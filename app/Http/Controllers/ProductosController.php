@@ -130,4 +130,19 @@ class ProductosController extends Controller
 
         return redirect()->route('admin.productos.index')->with('success', 'Producto desactivado correctamente.');
     }
+
+    public function toggleStatus(Productos $producto)
+    {
+        $activo = $producto->activo ? 0 : 1;
+
+        DB::transaction(function () use ($producto, $activo) {
+            $producto->update(['activo' => $activo]);
+            DB::table('producto_variantes')->where('producto_id', $producto->id)->update(['activo' => $activo]);
+        });
+
+        return redirect()->route('admin.productos.index')->with(
+            'success',
+            $activo ? 'Producto activado correctamente.' : 'Producto desactivado correctamente.'
+        );
+    }
 }
