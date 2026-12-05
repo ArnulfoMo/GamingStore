@@ -86,7 +86,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const catalogSearch = document.getElementById('catalogQuery');
     const headerSearchForm = document.getElementById('gamingSearchForm');
     const headerSuggestions = document.getElementById('headerSearchSuggestions');
-    const catalogSuggestions = document.getElementById('catalogSearchSuggestions');
     let fetchTimer = null;
     let suggestionTimer = null;
     let catalogRequestNumber = 0;
@@ -277,7 +276,6 @@ document.addEventListener('DOMContentLoaded', () => {
             stopActivePreview();
             const termino = params.get('q') || '';
             showSuggestions(payload.data, termino, headerSearch, headerSuggestions);
-            showSuggestions(payload.data, termino, catalogSearch, catalogSuggestions);
             results.innerHTML = renderCatalog(payload);
             window.history.replaceState({}, '', storeUrl(params));
         } catch (error) {
@@ -301,11 +299,6 @@ document.addEventListener('DOMContentLoaded', () => {
     catalogForm?.querySelectorAll('select,input[type="checkbox"]').forEach((field) => {
         field.addEventListener('change', () => loadCatalog());
     });
-    catalogSearch?.addEventListener('input', () => {
-        if (headerSearch) headerSearch.value = catalogSearch.value;
-        closeSuggestions(catalogSearch, catalogSuggestions);
-        if (catalogForm && results) scheduleCatalogSearch();
-    });
     headerSearch?.addEventListener('input', () => {
         if (catalogSearch) catalogSearch.value = headerSearch.value;
         closeSuggestions(headerSearch, headerSuggestions);
@@ -315,18 +308,14 @@ document.addEventListener('DOMContentLoaded', () => {
     headerSearchForm?.addEventListener('submit', (event) => {
         if (!catalogForm || !results) return;
         event.preventDefault();
-        catalogSearch?.focus();
+        headerSearch?.focus();
         loadCatalog();
     });
 
     document.addEventListener('click', (event) => {
         if (!headerSearchForm?.contains(event.target)) closeSuggestions(headerSearch, headerSuggestions);
-        if (!catalogForm?.contains(event.target)) closeSuggestions(catalogSearch, catalogSuggestions);
     });
-    [
-        [headerSearch, headerSuggestions],
-        [catalogSearch, catalogSuggestions],
-    ].forEach(([input, panel]) => input?.addEventListener('keydown', (event) => {
+    [[headerSearch, headerSuggestions]].forEach(([input, panel]) => input?.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') closeSuggestions(input, panel);
         if (event.key === 'ArrowDown' && panel?.classList.contains('show')) {
             event.preventDefault();

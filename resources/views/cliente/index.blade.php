@@ -86,10 +86,7 @@
                 </label>
                 <label class="filter-check"><input type="checkbox" name="ofertas" value="1" @checked($soloOfertas)> Ofertas</label>
                 <label class="filter-check"><input type="checkbox" name="nuevos" value="1" @checked($soloNuevos)> Novedades</label>
-                <div class="catalog-search-wrap">
-                    <input type="search" id="catalogQuery" name="q" value="{{ $busqueda }}" placeholder="Buscar juegos y productos" aria-label="Buscar en el catálogo" aria-autocomplete="list" aria-controls="catalogSearchSuggestions" aria-expanded="false" autocomplete="off">
-                    <div class="search-suggestions" id="catalogSearchSuggestions" role="listbox" aria-label="Sugerencias de búsqueda"></div>
-                </div>
+                <input type="hidden" id="catalogQuery" name="q" value="{{ $busqueda }}">
                 <button class="btn btn-brand" type="submit">Aplicar filtros</button>
                 <a class="filter-reset" href="{{ route('inicio') }}">Limpiar</a>
             </form>
