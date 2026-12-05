@@ -2,30 +2,62 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CheckoutRequest;
 use App\Models\Carrito;
-use App\Models\Productos;
-use App\Services\PrecioPromocionalService;
+use App\Models\MetodoPago;
+use App\Models\Sucursal;
+use App\Services\CheckoutService;
+use DomainException;
+use Illuminate\Support\Facades\Route;
 
 class CheckoutController extends Controller
 {
-    public function index(PrecioPromocionalService $preciosPromocionales)
+    public function __construct(private CheckoutService $checkout)
     {
-        $carrito = Carrito::with('detalles.variante')
-            ->where('usuario_id', auth()->id())->where('estado', 1)->first();
-        $detalles = $carrito?->detalles ?? collect();
-        $nombres = Productos::whereIn('id', $detalles->pluck('variante.producto_id'))->pluck('nombre', 'id');
-        $precios = $preciosPromocionales->paraVariantes($detalles->pluck('producto_variante_id'));
-        $items = $detalles->map(function ($detalle) use ($nombres, $precios) {
-            $variante = $detalle->variante;
-            $precio = $precios[$variante->id] ?? ['precio' => (float) $variante->precio, 'precio_original' => (float) $variante->precio, 'promocion' => null, 'vence' => null];
-            return [
-                'nombre' => $nombres[$variante->producto_id] ?? 'Producto',
-                'variante' => $variante->nombre_variante,
-                'cantidad' => $detalle->cantidad,
-                ...$precio,
-                'subtotal' => round($precio['precio'] * $detalle->cantidad, 2),
-            ];
-        });
-        return view('cliente.checkout.index', ['items' => $items, 'subtotal' => round($items->sum('subtotal'), 2)]);
+    }
+
+    public function index()
+    {
+        $usuario = auth()->user();
+        $carrito = Carrito::where('usuario_id', $usuario->id)->where('estado', 1)->first();
+        $lineas = $carrito ? $this->checkout->lineas($carrito) : collect();
+
+        return view('cliente.checkout.index', [
+            'lineas' => $lineas,
+            'hayFisico' => $lineas->contains('digital', false),
+            'hayDigital' => $lineas->contains('digital', true),
+            'resumen' => $this->checkout->totales($lineas, CheckoutService::RETIRO),
+            'direcciones' => $usuario->direcciones()->orderByPivot('principal', 'desc')->get(),
+            'sucursales' => Sucursal::where('activo', 1)->orderBy('nombre')->get(['id', 'nombre']),
+            'metodos' => MetodoPago::habilitados()->orderBy('id')->get()->map(fn ($m) => [
+                'id' => $m->id,
+                'nombre' => $m->nombre,
+                'descripcion' => $m->descripcion,
+                'tipo' => CheckoutService::tipoMetodo($m),
+            ]),
+        ]);
+    }
+
+    public function store(CheckoutRequest $request)
+    {
+        try {
+            $resultado = $this->checkout->procesar($request->user()->id, $request->validated(), $request->tipoMetodo());
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        if ($resultado['rechazado']) {
+            return response()->json([
+                'message' => 'El pago fue rechazado. Tu carrito sigue intacto: prueba con otra tarjeta u otro método de pago.',
+                'rechazado' => true,
+            ], 422);
+        }
+
+        // Mientras no exista "Mis pedidos" se vuelve al carrito; luego queda siempre pedidos.show.
+        $destino = Route::has('pedidos.show')
+            ? route('pedidos.show', $resultado['venta'])
+            : route('carrito.index');
+
+        return response()->json(['redirect' => $destino]);
     }
 }

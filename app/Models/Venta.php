@@ -28,6 +28,57 @@ class Venta extends Model
 
     protected $casts = ['fecha' => 'datetime'];
 
+    public const ESTADOS = [
+    1 => 'Pendiente',
+    2 => 'Pagada',
+    3 => 'En proceso',
+    4 => 'Completada',
+    5 => 'Cancelada',
+    6 => 'Reembolsada',
+    ];
+
+    public const TRANSICIONES = [
+        1 => [2, 5],
+        2 => [3, 5, 6],
+        3 => [4, 5, 6],
+        4 => [6],
+        5 => [],
+        6 => [],
+    ];
+
+    public const ENTREGAS = [
+        1 => 'Envío a domicilio',
+        2 => 'Retiro en sucursal',
+        3 => 'Entrega digital',
+    ];
+
+    public function etiquetaEstado(): string
+    {
+        return self::ESTADOS[(int) $this->estado] ?? 'Desconocido';
+    }
+
+    public function colorEstado(): string
+    {
+        return match ((int) $this->estado) {
+            1 => 'warning',
+            2 => 'success',
+            3 => 'info',
+            4 => 'primary',
+            5 => 'danger',
+            default => 'secondary',
+        };
+    }
+
+    public function etiquetaEntrega(): string
+    {
+        return self::ENTREGAS[(int) $this->tipo_entrega] ?? '—';
+    }
+
+    public function transicionesPermitidas(): array
+    {
+        return self::TRANSICIONES[(int) $this->estado] ?? [];
+    }
+
     public function usuario()   
     { 
         return $this->belongsTo(User::class, 'usuario_id'); 
@@ -38,8 +89,17 @@ class Venta extends Model
         return $this->belongsTo(Direccion::class, 'direccion_id'); 
     }
 
-    //PENDIENTEEEEE: descomentar las funciones de sucursal y empleado cuando ya existan los modelos
+    public function empleado() 
+    { 
+       return $this->belongsTo(Empleado::class, 'empleado_id'); 
+    }
 
+<<<<<<< HEAD
+    public function sucursal()
+    {
+        return $this->belongsTo(Sucursal::class, 'sucursal_id');
+    }
+=======
      public function empleado() 
      { 
        return $this->belongsTo(Empleado::class, 'empleado_id'); 
@@ -49,6 +109,7 @@ class Venta extends Model
      {
          return $this->belongsTo(Sucursal::class, 'sucursal_id');
      }
+>>>>>>> origin/main
 
 
     public function detalles()  

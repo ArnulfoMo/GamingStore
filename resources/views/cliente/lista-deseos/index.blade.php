@@ -16,10 +16,10 @@
 
     <div id="aviso" class="alert d-none" role="alert"></div>
 
-    {{-- Favoritos --}}
+    <div id="resumen-ofertas" class="alert alert-success d-none mb-4" role="status"></div>
+
     <div id="lista" class="row g-3"></div>
 
-    {{-- Lista vacía --}}
     <div id="vacio" class="card text-center d-none">
         <div class="card-body py-5 px-4">
             <i class="far fa-heart fa-2x text-muted mb-3" aria-hidden="true"></i>
@@ -35,7 +35,7 @@
 <script>
 const CSRF = "{{ csrf_token() }}";
 const URL_RESUMEN = "{{ route('lista-deseos.resumen') }}";
-const URL_ITEMS = "{{ route('lista-deseos.agregar') }}";   // /lista-deseos/items
+const URL_ITEMS = "{{ route('lista-deseos.agregar') }}";
 
 const MENSAJES_HTTP = {
     401: 'Tu sesión expiró. Inicia sesión de nuevo.',
@@ -45,7 +45,6 @@ const MENSAJES_HTTP = {
     500: 'Ocurrió un error en el servidor. Inténtalo más tarde.',
 };
 
-// Hace la petición al servidor y devuelve el JSON
 async function api(url, metodo = 'GET', cuerpo = null) {
     const opciones = {
         method: metodo,
@@ -66,7 +65,6 @@ async function api(url, metodo = 'GET', cuerpo = null) {
     return datos;
 }
 
-// Evita XSS: convierte cualquier texto en texto seguro
 function esc(t) {
     const d = document.createElement('div');
     d.textContent = t ?? '';
@@ -77,14 +75,57 @@ function dinero(n) {
     return 'L ' + Number(n).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-// Muestra un mensaje (rojo para error, verde para éxito); vacío lo oculta
+function formatearFecha(vence) {
+    if (!vence) return '';
+    const f = new Date(String(vence).replace(' ', 'T'));
+    if (Number.isNaN(f.getTime())) return esc(vence);
+    return f.toLocaleString('es-HN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
 function mensaje(msg, tipo = 'danger') {
     const a = document.getElementById('aviso');
     a.className = `alert alert-${tipo}` + (msg ? '' : ' d-none');
     a.textContent = msg;
 }
 
-// Dibuja la lista en la pantalla sin recargar la página
+function pintarOfertas(analitica) {
+    const box = document.getElementById('resumen-ofertas');
+    if (!analitica || !analitica.total_en_oferta) {
+        box.classList.add('d-none');
+        box.textContent = '';
+        return;
+    }
+
+    const n = Number(analitica.total_en_oferta);
+    const ahorro = Number(analitica.ahorro_potencial || 0);
+    box.classList.remove('d-none');
+    box.innerHTML = `Tienes <strong>${n}</strong> ${n === 1 ? 'producto en oferta' : 'productos en oferta'} con un ahorro potencial de <strong>${dinero(ahorro)}</strong>.`;
+}
+
+function renderPrecio(it) {
+    if (it.en_promocion) {
+        const venceTexto = it.vence ? `<div class="small text-muted">Vence ${formatearFecha(it.vence)}</div>` : '';
+        const promoNombre = it.promocion ? `<div class="small text-success">${esc(it.promocion)}</div>` : '';
+        const ahorroBadge = it.ahorro > 0 ? `<span class="badge text-bg-success ms-1">Ahorras ${dinero(it.ahorro)}</span>` : '';
+
+        return `
+            <div class="mb-4">
+                <del class="d-block text-muted small">${dinero(it.precio_original ?? it.precio)}</del>
+                <div class="fs-5 fw-semibold text-success">${dinero(it.precio)}${ahorroBadge}</div>
+                ${promoNombre}
+                ${venceTexto}
+            </div>`;
+    }
+
+    return `<p class="fs-5 fw-semibold mb-4">${dinero(it.precio)}</p>`;
+}
+
 function pintar(datos) {
     const lista = document.getElementById('lista');
     lista.innerHTML = '';
@@ -97,11 +138,12 @@ function pintar(datos) {
                 <div class="card-body p-4 d-flex flex-column">
                     <div class="mb-3">
                         <span class="badge ${it.formato === 'Digital' ? 'text-bg-info' : 'text-bg-secondary'} mb-2">${esc(it.formato)}</span>
+                        ${it.en_promocion ? '<span class="badge text-bg-success mb-2 ms-1">Oferta</span>' : ''}
                         ${it.disponible ? '' : '<span class="badge text-bg-warning mb-2 ms-1">No disponible</span>'}
                         <h2 class="h5 mb-1 text-break">${esc(it.nombre)}</h2>
                         <p class="text-muted small mb-0">${esc(it.variante ?? '')} <span class="ms-1">SKU: ${esc(it.sku)}</span></p>
                     </div>
-                    <p class="fs-5 fw-semibold mb-4">${dinero(it.precio)}</p>
+                    ${renderPrecio(it)}
                     <div class="mt-auto d-flex flex-wrap gap-2">
                         <button type="button" class="btn btn-brand btn-sm" data-accion="mover" data-id="${it.id}" ${it.disponible ? '' : 'disabled'}>
                             <i class="fas fa-cart-plus me-1" aria-hidden="true"></i>Mover al carrito
@@ -115,16 +157,15 @@ function pintar(datos) {
         lista.appendChild(col);
     });
 
+    pintarOfertas(datos.analitica_ofertas);
     document.getElementById('vacio').classList.toggle('d-none', datos.items.length > 0);
 
-    // Actualiza el globito de favoritos del encabezado de la plantilla
     document.querySelectorAll('.js-wishlist-count').forEach(b => {
         b.textContent = datos.cantidad;
         b.dataset.count = datos.cantidad;
     });
 }
 
-// Un solo "oyente" para todos los botones de las tarjetas
 document.getElementById('lista').addEventListener('click', async (e) => {
     const btn = e.target.closest('button[data-accion]');
     if (!btn) return;
@@ -136,7 +177,6 @@ document.getElementById('lista').addEventListener('click', async (e) => {
         } else if (btn.dataset.accion === 'mover') {
             const datos = await api(`${URL_ITEMS}/${id}/carrito`, 'POST');
             pintar(datos);
-            // Actualiza el globito del carrito en el encabezado
             document.querySelectorAll('.js-cart-count').forEach(b => {
                 b.textContent = datos.carrito_cantidad;
                 b.dataset.count = datos.carrito_cantidad;
@@ -146,7 +186,6 @@ document.getElementById('lista').addEventListener('click', async (e) => {
     } catch (err) { mensaje(err.message); }
 });
 
-// Al abrir la página, carga la lista
 api(URL_RESUMEN).then(pintar).catch(e => mensaje(e.message));
 </script>
 @endpush
