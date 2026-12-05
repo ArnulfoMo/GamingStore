@@ -57,7 +57,9 @@ Route::middleware('auth')->group(function () {
 
         Route::resource('videojuegos', VideojuegosController::class)->except(['show']);
         Route::resource('productos', ProductosController::class)->except(['show']);
-        Route::resource('ediciones', EdicionesController::class)->except(['show']);
+        Route::resource('ediciones', EdicionesController::class)
+            ->parameters(['ediciones' => 'edicion'])
+            ->except(['show']);
         Route::resource('variantes', ProductosVariantesController::class)->parameters(['variantes' => 'variante'])->except(['show']);
         Route::resource('promociones', PromocionesController::class)
             ->parameters(['promociones' => 'promocion'])

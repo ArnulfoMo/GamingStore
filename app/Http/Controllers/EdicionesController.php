@@ -44,7 +44,7 @@ class EdicionesController extends Controller
 
         $edicion = Ediciones::create($datos);
 
-        return redirect()->route('admin.ediciones.edit', $edicion->id)->with('success', 'Edición creada correctamente.');
+        return redirect()->route('admin.ediciones.edit', ['edicion' => $edicion->id])->with('success', 'Edición creada correctamente.');
     }
 
     public function edit(Ediciones $edicion)
@@ -58,7 +58,7 @@ class EdicionesController extends Controller
         $datos = $request->validated();
 
         $edicion->update($datos);
-        return redirect()->route('admin.ediciones.edit', $edicion->id)->with('success', 'Edición actualizada correctamente.');
+        return redirect()->route('admin.ediciones.edit', ['edicion' => $edicion->id])->with('success', 'Edición actualizada correctamente.');
     }
 
     public function destroy(Ediciones $edicion)
