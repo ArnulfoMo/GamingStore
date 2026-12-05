@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends(request()->ajax() ? 'layouts.modal' : 'layouts.admin')
 
 @section('titulo', 'Nueva tienda')
 @section('page-title', 'Nueva tienda')

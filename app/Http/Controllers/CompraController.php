@@ -60,26 +60,15 @@ class CompraController extends Controller
     public function store(CompraRequest $request)
     {
     $datos = $request->validated();
+    [$subtotal, $impuesto, $total] = $this->calcularTotales($datos);
 
-    DB::transaction(function () use ($datos) {
-
-        $subtotalGeneral = 0;
-
-        foreach ($datos['detalles'] as $detalle) {
-            $subtotalGeneral +=
-                $detalle['cantidad'] * $detalle['costo_unitario'];
-        }
-
-        $subtotalGeneral = round($subtotalGeneral, 2);
-        $impuesto = round($datos['impuesto'], 2);
-        $total = round($subtotalGeneral + $impuesto, 2);
-
+    DB::transaction(function () use ($datos, $subtotal, $impuesto, $total) {
         $compra = Compra::create([
             'proveedor_id' => $datos['proveedor_id'],
             'sucursal_id' => $datos['sucursal_id'],
             'empleado_id' => $datos['empleado_id'] ?? null,
             'fecha' => $datos['fecha'],
-            'subtotal' => $subtotalGeneral,
+            'subtotal' => $subtotal,
             'impuesto' => $impuesto,
             'total' => $total,
             'estado' => Compra::PENDIENTE,
@@ -87,26 +76,19 @@ class CompraController extends Controller
         ]);
 
         foreach ($datos['detalles'] as $detalle) {
-
-            $subtotalDetalle = round(
-                $detalle['cantidad'] * $detalle['costo_unitario'],
-                2
-            );
-
             DetalleCompra::create([
                 'compra_id' => $compra->id,
                 'producto_variante_id' => $detalle['producto_variante_id'],
                 'cantidad' => $detalle['cantidad'],
                 'costo_unitario' => $detalle['costo_unitario'],
-                'subtotal' => $subtotalDetalle,
+                'subtotal' => round($detalle['cantidad'] * $detalle['costo_unitario'], 2),
             ]);
         }
     });
 
-    return redirect()
-        ->route('admin.compras.index')
+    return redirect()->route('admin.compras.index')
         ->with('success', 'Compra registrada correctamente.');
-}
+    }
 
     /**
      * Display the specified resource.
@@ -162,62 +144,47 @@ class CompraController extends Controller
      */
     
     public function update(CompraRequest $request, string $id)
-    {
-    $compra = Compra::findOrFail($id);
+{
+    $datos = $request->validated();
+    [$subtotal, $impuesto, $total] = $this->calcularTotales($datos);
 
-    if ($compra->estado != Compra::PENDIENTE) {
-        return redirect()
-            ->route('admin.compras.index')
-            ->with('error', 'Solo se pueden editar compras pendientes.');
+    try {
+        DB::transaction(function () use ($id, $datos, $subtotal, $impuesto, $total) {
+            // Se bloquea la fila: si alguien confirma la compra al mismo tiempo, no se edita
+            $compra = Compra::lockForUpdate()->findOrFail($id);
+
+            if ($compra->estado != Compra::PENDIENTE) {
+                throw new \DomainException('Solo se pueden editar compras pendientes.');
+            }
+
+            $compra->update([
+                'proveedor_id' => $datos['proveedor_id'],
+                'sucursal_id' => $datos['sucursal_id'],
+                'empleado_id' => $datos['empleado_id'] ?? null,
+                'fecha' => $datos['fecha'],
+                'subtotal' => $subtotal,
+                'impuesto' => $impuesto,
+                'total' => $total,
+                'observaciones' => $datos['observaciones'] ?? null,
+            ]);
+
+            $compra->detalles()->delete();
+
+            foreach ($datos['detalles'] as $detalle) {
+                DetalleCompra::create([
+                    'compra_id' => $compra->id,
+                    'producto_variante_id' => $detalle['producto_variante_id'],
+                    'cantidad' => $detalle['cantidad'],
+                    'costo_unitario' => $detalle['costo_unitario'],
+                    'subtotal' => round($detalle['cantidad'] * $detalle['costo_unitario'], 2),
+                ]);
+            }
+        });
+    } catch (\DomainException $e) {
+        return redirect()->route('admin.compras.index')->with('error', $e->getMessage());
     }
 
-    $datos = $request->validated();
-
-    DB::transaction(function () use ($compra, $datos) {
-
-        $subtotalGeneral = 0;
-
-        foreach ($datos['detalles'] as $detalle) {
-            $subtotalGeneral +=
-                $detalle['cantidad'] * $detalle['costo_unitario'];
-        }
-
-        $subtotalGeneral = round($subtotalGeneral, 2);
-        $impuesto = round($datos['impuesto'], 2);
-        $total = round($subtotalGeneral + $impuesto, 2);
-
-        $compra->update([
-            'proveedor_id' => $datos['proveedor_id'],
-            'sucursal_id' => $datos['sucursal_id'],
-            'empleado_id' => $datos['empleado_id'] ?? null,
-            'fecha' => $datos['fecha'],
-            'subtotal' => $subtotalGeneral,
-            'impuesto' => $impuesto,
-            'total' => $total,
-            'observaciones' => $datos['observaciones'] ?? null,
-        ]);
-
-        $compra->detalles()->delete();
-
-        foreach ($datos['detalles'] as $detalle) {
-
-            $subtotalDetalle = round(
-                $detalle['cantidad'] * $detalle['costo_unitario'],
-                2
-            );
-
-            DetalleCompra::create([
-                'compra_id' => $compra->id,
-                'producto_variante_id' => $detalle['producto_variante_id'],
-                'cantidad' => $detalle['cantidad'],
-                'costo_unitario' => $detalle['costo_unitario'],
-                'subtotal' => $subtotalDetalle,
-            ]);
-        }
-    });
-
-    return redirect()
-        ->route('admin.compras.index')
+    return redirect()->route('admin.compras.index')
         ->with('success', 'Compra actualizada correctamente.');
 }
     
@@ -270,10 +237,10 @@ class CompraController extends Controller
 
     return redirect()->route('admin.compras.index')
         ->with('success', 'Compra recibida y existencias actualizadas correctamente.');
-}
+    }
     
     public function cancelar(string $id)
-{
+    {
     $compra = Compra::findOrFail($id);
 
     if (!$compra->puedePasarA(Compra::CANCELADA)) {
@@ -284,6 +251,7 @@ class CompraController extends Controller
 
     $compra->update([
         'estado' => Compra::CANCELADA
+    
     ]);
 
     return redirect()
@@ -297,5 +265,22 @@ class CompraController extends Controller
     public function destroy(string $id)
     {
         //
+    }
+
+    private function calcularTotales(array $datos): array
+    {
+        $subtotal = 0;
+
+        foreach ($datos['detalles'] as $detalle) {
+            $subtotal += round($detalle['cantidad'] * $detalle['costo_unitario'], 2);
+        }
+
+        $subtotal = round($subtotal, 2);
+
+        $impuesto = $datos['tasa_isv'] === 'manual'
+            ? round((float) $datos['impuesto'], 2)
+            : round($subtotal * (float) $datos['tasa_isv'], 2);
+
+        return [$subtotal, $impuesto, round($subtotal + $impuesto, 2)];
     }
 }

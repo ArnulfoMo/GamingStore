@@ -1,3 +1,5 @@
+<div class="alert alert-danger d-none" data-catalogo-errores role="alert"></div>
+
 <div class="row">
     <div class="col-md-6 mb-3">
         <label for="user_id" class="form-label">Usuario <span class="text-danger">*</span></label>
@@ -7,6 +9,7 @@
                 <option value="{{ $usuario->id }}" @selected(old('user_id', $empleado->user_id) == $usuario->id)>{{ $usuario->name }} - {{ $usuario->email }}</option>
             @endforeach
         </select>
+        <div class="form-text">Al guardar, este usuario recibe el rol Operador (los administradores conservan el suyo).</div>
         @error('user_id')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
@@ -17,7 +20,7 @@
         <select id="sucursal_id" name="sucursal_id" class="form-select @error('sucursal_id') is-invalid @enderror" required>
             <option value="">Seleccione una sucursal</option>
             @foreach ($sucursales as $sucursal)
-                <option value="{{ $sucursal->id }}" @selected(old('sucursal_id', $empleado->sucursal_id) == $sucursal->id)>{{ $sucursal->nombre ?? 'Sucursal '.$sucursal->id }}</option>
+                <option value="{{ $sucursal->id }}" @selected(old('sucursal_id', $empleado->sucursal_id) == $sucursal->id)>{{ $sucursal->nombre }}</option>
             @endforeach
         </select>
         @error('sucursal_id')
@@ -29,6 +32,14 @@
         <label for="identidad" class="form-label">Identidad <span class="text-danger">*</span></label>
         <input type="text" id="identidad" name="identidad" class="form-control @error('identidad') is-invalid @enderror" value="{{ old('identidad', $empleado->identidad) }}" maxlength="14" required>
         @error('identidad')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label for="cargo" class="form-label">Cargo <span class="text-danger">*</span></label>
+        <input type="text" id="cargo" name="cargo" class="form-control @error('cargo') is-invalid @enderror" value="{{ old('cargo', $empleado->cargo) }}" maxlength="80" required>
+        @error('cargo')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
     </div>
@@ -66,14 +77,6 @@
     </div>
 
     <div class="col-md-6 mb-3">
-        <label for="cargo" class="form-label">Cargo <span class="text-danger">*</span></label>
-        <input type="text" id="cargo" name="cargo" class="form-control @error('cargo') is-invalid @enderror" value="{{ old('cargo', $empleado->cargo) }}" maxlength="80" required>
-        @error('cargo')
-            <div class="invalid-feedback">{{ $message }}</div>
-        @enderror
-    </div>
-
-    <div class="col-md-6 mb-3">
         <label for="salario" class="form-label">Salario (L.) <span class="text-danger">*</span></label>
         <input type="number" id="salario" name="salario" class="form-control @error('salario') is-invalid @enderror" value="{{ old('salario', $empleado->salario) }}" min="0" step="0.01" required>
         @error('salario')
@@ -83,6 +86,6 @@
 </div>
 
 <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
-    <a href="{{ route('admin.empleados.index') }}" class="btn btn-outline-light">Cancelar</a>
+    <a href="{{ route('admin.empleados.index') }}" class="btn btn-outline-light" data-catalogo-cerrar>Cancelar</a>
     <button type="submit" class="btn btn-primary">Guardar</button>
 </div>

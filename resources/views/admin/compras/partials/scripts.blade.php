@@ -3,6 +3,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const cuerpo = document.getElementById('productosBody');
     const agregar = document.getElementById('agregarProducto');
     const impuesto = document.getElementById('impuesto');
+    const tasa = document.getElementById('tasa_isv');
+    const sucursal = document.getElementById('sucursal_id');
+    const empleado = document.getElementById('empleado_id');
 
     function actualizarIndices() {
         cuerpo.querySelectorAll('.producto-fila').forEach((fila, index) => {
@@ -24,10 +27,33 @@ document.addEventListener('DOMContentLoaded', function () {
             subtotalGeneral += subtotal;
         });
 
+        // Con 15% o Exento, el impuesto se calcula solo; con Manual lo escribe el usuario
+        if (tasa.value !== 'manual') {
+            impuesto.value = (subtotalGeneral * parseFloat(tasa.value)).toFixed(2);
+        }
+
         const impuestoValor = parseFloat(impuesto.value) || 0;
 
         document.getElementById('subtotalGeneral').value = subtotalGeneral.toFixed(2);
         document.getElementById('totalGeneral').value = (subtotalGeneral + impuestoValor).toFixed(2);
+    }
+
+    function cambiarModoImpuesto() {
+        impuesto.readOnly = tasa.value !== 'manual';
+        calcular();
+    }
+
+    // Solo se muestran los empleados de la sucursal elegida
+    function filtrarEmpleados() {
+        empleado.querySelectorAll('option[data-sucursal]').forEach(opcion => {
+            const coincide = opcion.dataset.sucursal === sucursal.value;
+            opcion.hidden = !coincide;
+            opcion.disabled = !coincide;
+        });
+
+        if (empleado.selectedOptions[0] && empleado.selectedOptions[0].disabled) {
+            empleado.value = '';
+        }
     }
 
     agregar.addEventListener('click', function () {
@@ -38,6 +64,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 input.value = 1;
             } else if (input.classList.contains('costo')) {
                 input.value = '';
+                input.placeholder = '';
             } else {
                 input.value = '0.00';
             }
@@ -54,9 +81,11 @@ document.addEventListener('DOMContentLoaded', function () {
     cuerpo.addEventListener('change', function (event) {
         if (event.target.classList.contains('variante')) {
             const opcion = event.target.selectedOptions[0];
-            const fila = event.target.closest('.producto-fila');
+            const costo = event.target.closest('.producto-fila').querySelector('.costo');
 
-            fila.querySelector('.costo').value = opcion.dataset.precio || '';
+            // El precio de venta NO es el costo de compra: se muestra solo como referencia
+            costo.value = '';
+            costo.placeholder = opcion.dataset.precio ? 'Venta: ' + opcion.dataset.precio : '';
         }
         calcular();
     });
@@ -70,7 +99,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     impuesto.addEventListener('input', calcular);
+    tasa.addEventListener('change', cambiarModoImpuesto);
+    sucursal.addEventListener('change', filtrarEmpleados);
 
-    calcular();
+    filtrarEmpleados();
+    cambiarModoImpuesto();
 });
 </script>
