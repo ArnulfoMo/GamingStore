@@ -40,4 +40,9 @@ class facturas extends Model
     {
         return $this->belongsTo(Venta::class, 'venta_id');
     }
+
+    public function rangoFacturacion()
+    {
+        return $this->belongsTo(RangosFacturacion::class,'rango_facturacion_id');
+    }
 }

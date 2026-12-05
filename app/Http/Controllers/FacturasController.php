@@ -79,7 +79,7 @@ class FacturasController extends Controller
      */
     public function show(Facturas $factura)
     {
-        $factura->load('venta.detalles');
+        $factura->load(['venta.detalles','venta.sucursal.direccion','rangoFacturacion']);
         return view('admin.facturas.show', compact('factura'));
     }
 

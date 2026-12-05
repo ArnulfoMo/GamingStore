@@ -88,16 +88,16 @@
                             {{ $factura->numero_factura }}
                         </h3>
                     </div>
-
+                    
                     <hr>
-
+                    
                     <h6 class="fw-bold mb-3">
                         <i class="bi bi-building me-2"></i>
                         Datos del emisor
                     </h6>
-
+                    
                     <div class="row mb-4">
-
+                        
                         <div class="col-md-6 mb-3">
                             <small class="text-muted">RTN del emisor</small>
                             <p class="fw-semibold mb-0">
@@ -105,6 +105,30 @@
                             </p>
                         </div>
 
+                        <p><strong>Departamento:</strong>{{ $factura->venta->sucursal->direccion->departamento ?? 'No registrado' }}</p>
+                        <p><strong>Municipio:</strong>{{ $factura->venta->sucursal->direccion->ciudad ?? 'No registrado' }}</p>
+                        <p><strong>Sucursal:</strong>{{ $factura->venta->sucursal->nombre ?? 'No registrada' }}</p>
+    
+                        <p>
+                            @if($factura->venta && $factura->venta->sucursal && $factura->venta->sucursal->direccion)
+                                @php
+                                    $direccion = $factura->venta->sucursal->direccion;
+                                @endphp
+    
+                                {{ $direccion->calle ? $direccion->calle . ', ' : '' }}
+                                {{ $direccion->colonia ? $direccion->colonia . ', ' : '' }}
+                                {{ $direccion->ciudad ? $direccion->ciudad . ', ' : '' }}
+                                {{ $direccion->departamento }}
+    
+                                @if($direccion->referencia)
+                                    <br>{{ $direccion->referencia }}
+                                @endif
+    
+                            @else
+                                No registrada
+                            @endif
+                        </p>
+                        
                         <div class="col-md-6 mb-3">
                             <small class="text-muted">CAI</small>
                             <p class="fw-semibold mb-0">
@@ -158,7 +182,9 @@
                         <div class="col-md-6 mb-3">
                             <small class="text-muted">Rango de facturación</small>
                             <p class="fw-semibold mb-0">
-                                #{{ $factura->rango_facturacion_id }}
+                            {{ $factura->rangoFacturacion->rango_inicial }}
+                            al
+                            {{ $factura->rangoFacturacion->rango_final }}
                             </p>
                         </div>
 
@@ -295,6 +321,31 @@
             Fecha de emisión:
             {{ \Carbon\Carbon::parse($factura->fecha_emision)->format('d/m/Y H:i:s') }}
         </p>
+        <p><strong>Departamento:</strong>{{ $factura->venta->sucursal->direccion->departamento ?? 'No registrado' }}</p>
+        <p><strong>Municipio:</strong>{{ $factura->venta->sucursal->direccion->ciudad ?? 'No registrado' }}</p>
+        <p><strong>Sucursal:</strong>{{ $factura->venta->sucursal->nombre ?? 'No registrada' }}</p>
+
+        <p>
+            @if($factura->venta && $factura->venta->sucursal && $factura->venta->sucursal->direccion)
+                @php
+                    $direccion = $factura->venta->sucursal->direccion;
+                @endphp
+
+                {{ $direccion->calle ? $direccion->calle . ', ' : '' }}
+                {{ $direccion->colonia ? $direccion->colonia . ', ' : '' }}
+                {{ $direccion->ciudad ? $direccion->ciudad . ', ' : '' }}
+                {{ $direccion->departamento }}
+
+                @if($direccion->referencia)
+                    <br>{{ $direccion->referencia }}
+                @endif
+
+            @else
+                No registrada
+            @endif
+        </p>
+
+
 
         @if($factura->estado == 0)
             <h5>FACTURA ANULADA</h5>
@@ -404,8 +455,22 @@
     <hr>
 
     <p>
-        <strong>Rango de facturación:</strong>
-        #{{ $factura->rango_facturacion_id }}
+        <p>
+            <strong>Rango de facturación:</strong>
+            {{ $factura->rangoFacturacion->rango_inicial }}
+            al
+            {{ $factura->rangoFacturacion->rango_final }}
+        </p>
+
+        <p>
+            <strong>Fecha límite de emisión:</strong>
+            {{ \Carbon\Carbon::parse($factura->rangoFacturacion->fecha_limite)->format('d/m/Y') }}
+        </p>
+
+        <p>
+            <strong>Número de factura emitido:</strong>
+            {{ $factura->numero_factura }}
+        </p>
     </p>
 
     <div class="text-center mt-5">
