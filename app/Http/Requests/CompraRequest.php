@@ -23,6 +23,7 @@ class CompraRequest extends FormRequest
             ],
             'fecha' => ['required', 'date'],
             'impuesto' => ['required', 'numeric', 'min:0', 'max:9999999999'],
+            'tasa_isv' => ['required', 'in:0.15,0,manual'], 
             'observaciones' => ['nullable', 'string', 'max:2000'],
 
             'detalles' => ['required', 'array', 'min:1', 'max:100'],
@@ -59,6 +60,8 @@ class CompraRequest extends FormRequest
             'impuesto.min' => 'El impuesto no puede ser negativo.',
             'detalles.required' => 'Agrega al menos un producto a la compra.',
             'detalles.min' => 'Agrega al menos un producto a la compra.',
+            'tasa_isv.required' => 'Selecciona el tipo de ISV.',
+            'tasa_isv.in' => 'El tipo de ISV seleccionado no es válido.',
             'detalles.*.producto_variante_id.required' => 'Selecciona el producto de cada renglón.',
             'detalles.*.producto_variante_id.exists' => 'Uno de los productos seleccionados no existe.',
             'detalles.*.producto_variante_id.distinct' => 'No repitas el mismo producto en la compra: suma la cantidad en un solo renglón.',
@@ -68,6 +71,6 @@ class CompraRequest extends FormRequest
             'detalles.*.costo_unitario.required' => 'Indica el costo unitario de cada producto.',
             'detalles.*.costo_unitario.numeric' => 'El costo unitario debe ser un número.',
             'detalles.*.costo_unitario.min' => 'El costo unitario debe ser mayor que 0.',
-        ];
+            ];
     }
 }

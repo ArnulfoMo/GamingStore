@@ -19,19 +19,40 @@
             @forelse ($proveedores as $proveedor)
                 <tr>
                     <td class="text-break">{{ $proveedor->nombre }}</td>
-                    <td>{{ $proveedor->rtn ?? 'No registrado' }}</td>
-                    <td>{{ $proveedor->contacto ?? 'No registrado' }}</td>
-                    <td>{{ $proveedor->telefono ?? 'No registrado' }}</td>
-                    <td class="text-break">{{ $proveedor->correo ?? 'No registrado' }}</td>
+                    <td>{{ $proveedor->rtn ?: 'No registrado' }}</td>
+                    <td>{{ $proveedor->contacto ?: 'No registrado' }}</td>
+                    <td>{{ $proveedor->telefono ?: 'No registrado' }}</td>
+                    <td class="text-break">{{ $proveedor->correo ?: 'No registrado' }}</td>
                     <td><span class="badge {{ $proveedor->activo ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $proveedor->activo ? 'Activo' : 'Inactivo' }}</span></td>
                     <td>
-                        <div class="d-flex flex-wrap gap-2">
-                            <a href="{{ route('admin.proveedores.show', $proveedor) }}" class="btn btn-outline-light btn-sm">Ver</a>
-                            <a href="{{ route('admin.proveedores.edit', $proveedor) }}" class="btn btn-outline-light btn-sm">Editar</a>
-                            <form action="{{ route('admin.proveedores.destroy', $proveedor) }}" method="POST" onsubmit="return confirm('¿Estás seguro de eliminar este proveedor?')">
+                        <div class="d-flex flex-nowrap align-items-center gap-2">
+                            <a href="{{ route('admin.proveedores.show', $proveedor) }}"
+                               class="btn btn-outline-info btn-sm d-inline-flex align-items-center justify-content-center p-0"
+                               style="width:34px;height:34px"
+                               data-catalogo-modal data-titulo="Detalle de proveedor"
+                               title="Ver" aria-label="Ver proveedor">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </a>
+
+                            <a href="{{ route('admin.proveedores.edit', $proveedor) }}"
+                               class="btn btn-outline-warning btn-sm d-inline-flex align-items-center justify-content-center p-0"
+                               style="width:34px;height:34px"
+                               data-catalogo-modal data-titulo="Editar proveedor"
+                               title="Editar" aria-label="Editar proveedor">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+
+                            <form action="{{ route('admin.proveedores.destroy', $proveedor) }}" method="POST"
+                                  class="d-flex m-0" data-catalogo-form
+                                  onsubmit="return confirm('¿Estás seguro de eliminar este proveedor?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+                                <button type="submit"
+                                        class="btn btn-outline-danger btn-sm d-inline-flex align-items-center justify-content-center p-0"
+                                        style="width:34px;height:34px"
+                                        title="Eliminar" aria-label="Eliminar proveedor">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
                             </form>
                         </div>
                     </td>

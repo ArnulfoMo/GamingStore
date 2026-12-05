@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends(request()->ajax() ? 'layouts.modal' : 'layouts.admin')
 
 @section('titulo', 'Detalle de empleado')
 @section('page-title', 'Detalle de empleado')
@@ -11,14 +11,6 @@
             <dd class="col-sm-8">{{ $empleado->id }}</dd>
             <dt class="col-sm-4">Identidad</dt>
             <dd class="col-sm-8">{{ $empleado->identidad }}</dd>
-            <dt class="col-sm-4">Primer nombre</dt>
-            <dd class="col-sm-8">{{ $empleado->primer_nombre }}</dd>
-            <dt class="col-sm-4">Segundo nombre</dt>
-            <dd class="col-sm-8">{{ $empleado->segundo_nombre ?? 'No registrado' }}</dd>
-            <dt class="col-sm-4">Primer apellido</dt>
-            <dd class="col-sm-8">{{ $empleado->primer_apellido }}</dd>
-            <dt class="col-sm-4">Segundo apellido</dt>
-            <dd class="col-sm-8">{{ $empleado->segund_apellido ?? 'No registrado' }}</dd>
             <dt class="col-sm-4">Nombre completo</dt>
             <dd class="col-sm-8">{{ $empleado->nombre_completo }}</dd>
             <dt class="col-sm-4">Cargo</dt>
@@ -32,12 +24,14 @@
                     <span class="text-secondary d-block">{{ $empleado->user->email }}</span>
                 @endif
             </dd>
+            <dt class="col-sm-4">Rol del usuario</dt>
+            <dd class="col-sm-8">{{ $empleado->user?->roles->pluck('nombre')->map(fn ($r) => ucfirst($r))->join(', ') ?: 'Sin rol' }}</dd>
             <dt class="col-sm-4">Sucursal asignada</dt>
             <dd class="col-sm-8">{{ $empleado->sucursal?->nombre ?? 'Sin sucursal' }}</dd>
         </dl>
         <div class="d-flex flex-wrap justify-content-end gap-2">
-            <a href="{{ route('admin.empleados.index') }}" class="btn btn-outline-light">Volver</a>
-            <a href="{{ route('admin.empleados.edit', $empleado) }}" class="btn btn-primary">Editar</a>
+            <a href="{{ route('admin.empleados.index') }}" class="btn btn-outline-light" data-catalogo-cerrar>Volver</a>
+            <a href="{{ route('admin.empleados.edit', $empleado) }}" class="btn btn-primary" data-catalogo-modal data-titulo="Editar empleado">Editar</a>
         </div>
     </div>
 </div>

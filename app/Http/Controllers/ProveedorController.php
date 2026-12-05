@@ -9,27 +9,18 @@ use Illuminate\Validation\ValidationException;
 
 class ProveedorController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
-        $buscar = trim((string) $request->query('buscar', ''));
-        $proveedores = Proveedor::when($buscar !== '', function ($query) use ($buscar) {
-            $like = '%'.addcslashes($buscar, '%_\\').'%';
-            $query->where(function ($filtro) use ($buscar, $like) {
-                $filtro->where('nombre', 'like', $like)->orWhere('rtn', 'like', $like)
-                    ->orWhere('contacto', 'like', $like)->orWhere('correo', 'like', $like)
-                    ->orWhere('telefono', 'like', $like);
-            });
-        })->orderBy('id', 'desc')->paginate(10)->withQueryString();
+        $proveedores = Proveedor::orderBy('id', 'desc')->paginate(10);
+
+        // El modal recarga solo la tabla (sin layout)
+        if ($request->ajax()) {
+            return view('admin.proveedores.partials.tabla', compact('proveedores'));
+        }
 
         return view('admin.proveedores.index', compact('proveedores'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         $proveedor = new Proveedor();
@@ -37,48 +28,43 @@ class ProveedorController extends Controller
         return view('admin.proveedores.create', compact('proveedor'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(ProveedorRequest $request)
     {
         Proveedor::create($request->validated());
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Proveedor registrado correctamente.'], 201);
+        }
 
         return redirect()
             ->route('admin.proveedores.index')
             ->with('success', 'Proveedor registrado correctamente.');
     }
 
-    // Consultar un proveedor
     public function show(Proveedor $proveedor)
     {
         return view('admin.proveedores.show', compact('proveedor'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Proveedor $proveedor)
     {
         return view('admin.proveedores.edit', compact('proveedor'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(ProveedorRequest $request, Proveedor $proveedor)
     {
         $proveedor->update($request->validated());
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Proveedor actualizado correctamente.']);
+        }
 
         return redirect()
             ->route('admin.proveedores.index')
             ->with('success', 'Proveedor actualizado correctamente.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Proveedor $proveedor)
+    public function destroy(Request $request, Proveedor $proveedor)
     {
         if ($proveedor->compras()->exists()) {
             throw ValidationException::withMessages([
@@ -87,6 +73,10 @@ class ProveedorController extends Controller
         }
 
         $proveedor->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Proveedor eliminado correctamente.']);
+        }
 
         return redirect()
             ->route('admin.proveedores.index')
