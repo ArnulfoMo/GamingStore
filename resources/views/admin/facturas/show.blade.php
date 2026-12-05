@@ -277,4 +277,191 @@
 
 </div>
 
+{{-- FORMATO EXCLUSIVO DE IMPRESIÓN --}}
+<div id="factura-impresion">
+
+    <div class="text-center mb-4">
+        <h3 class="fw-bold">GAMING STORE HONDURAS</h3>
+
+        <p>
+            <strong>RTN:</strong> {{ $factura->RTN_emisor }}
+        </p>
+
+        <h5 class="fw-bold">COMPROBANTE FISCAL</h5>
+
+        <h4>FACTURA No. {{ $factura->numero_factura }}</h4>
+
+        <p>
+            Fecha de emisión:
+            {{ \Carbon\Carbon::parse($factura->fecha_emision)->format('d/m/Y H:i:s') }}
+        </p>
+
+        @if($factura->estado == 0)
+            <h5>FACTURA ANULADA</h5>
+        @endif
+    </div>
+
+    <hr>
+
+    <h6 class="fw-bold">DATOS DEL EMISOR</h6>
+
+    <p><strong>RTN:</strong> {{ $factura->RTN_emisor }}</p>
+    <p><strong>CAI:</strong> {{ $factura->CAI }}</p>
+
+    <hr>
+
+    <h6 class="fw-bold">DATOS DEL CLIENTE</h6>
+
+    <p>
+        <strong>Nombre:</strong>
+        {{ $factura->nombre_cliente ?? 'Consumidor final' }}
+    </p>
+
+    <p>
+        <strong>RTN:</strong>
+        {{ $factura->RTN_cliente ?? 'No registrado' }}
+    </p>
+
+    <hr>
+
+    <h6 class="fw-bold">DETALLE DE LA VENTA</h6>
+
+        <p>
+            <strong>Número de venta:</strong>
+            #{{ $factura->venta_id }}
+        </p>
+
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>SKU</th>
+                    <th>Cantidad</th>
+                    <th>Precio unitario</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @forelse($factura->venta->detalles ?? [] as $detalle)
+                    <tr>
+                        <td>{{ $detalle->nombre_producto }}</td>
+                        <td>{{ $detalle->sku }}</td>
+                        <td class="text-center">{{ $detalle->cantidad }}</td>
+                        <td class="text-end">
+                            L {{ number_format($detalle->precio_unitario, 2) }}
+                        </td>
+                        <td class="text-end">
+                            L {{ number_format($detalle->subtotal, 2) }}
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="text-center">
+                            No hay productos registrados en esta venta.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+
+    <hr>
+
+    <h6 class="fw-bold">RESUMEN DE FACTURACIÓN</h6>
+
+    <table class="table table-bordered">
+        <tbody>
+            <tr>
+                <td>Subtotal</td>
+                <td class="text-end">
+                    L {{ number_format($factura->subtotal, 2) }}
+                </td>
+            </tr>
+
+            <tr>
+                <td>Descuento</td>
+                <td class="text-end">
+                    L {{ number_format($factura->descuento, 2) }}
+                </td>
+            </tr>
+
+            <tr>
+                <td>ISV ({{ number_format($factura->tasa_isv * 100, 2) }}%)</td>
+                <td class="text-end">
+                    L {{ number_format($factura->ISV, 2) }}
+                </td>
+            </tr>
+
+            <tr>
+                <th>TOTAL</th>
+                <th class="text-end">
+                    L {{ number_format($factura->total, 2) }}
+                </th>
+            </tr>
+        </tbody>
+    </table>
+
+    <hr>
+
+    <p>
+        <strong>Rango de facturación:</strong>
+        #{{ $factura->rango_facturacion_id }}
+    </p>
+
+    <div class="text-center mt-5">
+        <strong>Gracias por su compra</strong>
+        <p>GAMING STORE HONDURAS</p>
+    </div>
+
+</div>
+
+<style>
+    #factura-impresion {
+        display: none;
+    }
+
+    @media print {
+
+        @page {
+            size: letter;
+            margin: 15mm;
+        }
+
+        body * {
+            visibility: hidden !important;
+        }
+
+        #factura-impresion,
+        #factura-impresion * {
+            visibility: visible !important;
+        }
+
+        #factura-impresion {
+            display: block !important;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            color: #000 !important;
+            background: #fff !important;
+            font-size: 12px;
+        }
+
+        #factura-impresion table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        #factura-impresion th,
+        #factura-impresion td {
+            border: 1px solid #000 !important;
+            padding: 8px;
+            color: #000 !important;
+        }
+
+        #factura-impresion hr {
+            border-color: #000 !important;
+        }
+    }
+</style>
 @endsection

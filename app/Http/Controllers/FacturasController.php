@@ -80,6 +80,7 @@ class FacturasController extends Controller
      */
     public function show(Facturas $factura)
     {
+        $factura->load('venta.detalles');
         return view('admin.facturas.show', compact('factura'));
     }
 

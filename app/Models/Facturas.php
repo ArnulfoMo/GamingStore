@@ -35,4 +35,9 @@ class facturas extends Model
         'total' => 'decimal:2',
         'fecha_emision' => 'datetime',
     ];
+
+    public function venta()
+    {
+        return $this->belongsTo(Venta::class, 'venta_id');
+    }
 }
