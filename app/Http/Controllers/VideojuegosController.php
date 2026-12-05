@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\VideojuegoRequest;
 use App\Models\Videojuegos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -9,9 +10,35 @@ use Illuminate\Support\Str;
 
 class VideojuegosController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $videojuegos = Videojuegos::orderByDesc('id')->paginate(10);
+        $buscar = trim((string) $request->query('buscar', ''));
+        $aliasJuegos = [
+            'gta' => 'Grand Theft Auto',
+            'gta 5' => 'Grand Theft Auto V',
+            'gta 6' => 'Grand Theft Auto VI',
+            'ds3' => 'Dark Souls III',
+            'rdr2' => 'Red Dead Redemption 2',
+            're4' => 'Resident Evil 4',
+            'sf6' => 'Street Fighter 6',
+            'ff7 remake' => 'Final Fantasy VII Remake Intergrade',
+            'ff16' => 'Final Fantasy XVI',
+            'bg3' => 'Baldur’s Gate 3',
+            'mk1' => 'Mortal Kombat 1',
+        ];
+
+        $videojuegos = Videojuegos::when($buscar !== '', function ($query) use ($buscar, $aliasJuegos) {
+            $like = '%'.addcslashes($buscar, '%_\\').'%';
+            $termino = strtolower($buscar);
+
+            $query->where(function ($filtro) use ($like, $termino, $aliasJuegos) {
+                $filtro->where('nombre', 'like', $like);
+
+                if (isset($aliasJuegos[$termino])) {
+                    $filtro->orWhere('nombre', 'like', $aliasJuegos[$termino].'%');
+                }
+            });
+        })->orderByDesc('id')->paginate(10)->withQueryString();
 
         return view('admin.videojuegos.index', compact('videojuegos'));
     }
@@ -27,26 +54,9 @@ class VideojuegosController extends Controller
         return view('admin.videojuegos.create', compact('videojuego', 'clasificaciones', 'plataformas', 'generos', 'desarrolladores'));
     }
 
-    public function store(Request $request)
+    public function store(VideojuegoRequest $request)
     {
-        $datos = $request->validate([
-            'nombre' => 'required|string|max:180|unique:videojuegos,nombre',
-            'descripcion' => 'nullable|string',
-            'portada_archivo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
-            'imagenes_archivo.*' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
-            'trailer' => 'nullable|string|max:255',
-            'requisitos_tecnicos' => 'nullable|string',
-            'fecha_lanzamiento' => 'nullable|date',
-            'es_preventa' => 'required|integer|in:0,1',
-            'clasificacion_esrb_id' => 'required|exists:clasificaciones_esrb,id',
-            'activo' => 'required|integer|in:0,1',
-            'plataformas' => 'nullable|array',
-            'plataformas.*' => 'integer|exists:plataformas,id',
-            'generos' => 'nullable|array',
-            'generos.*' => 'integer|exists:generos,id',
-            'desarrolladores' => 'nullable|array',
-            'desarrolladores.*' => 'integer|exists:desarrolladores,id',
-        ]);
+        $datos = $request->validated();
 
         $videojuego = new Videojuegos();
         $videojuego->nombre = $datos['nombre'];
@@ -66,9 +76,11 @@ class VideojuegosController extends Controller
             $galeria[] = 'storage/'.$imagen->storeAs('juegos', Str::uuid().'.'.$imagen->extension(), 'public');
         }
         $videojuego->imagenes = implode("\n", $galeria);
-        $videojuego->save();
-        $this->guardarRelaciones($videojuego->id, $datos);
-        $this->guardarProductoVinculado($videojuego);
+        DB::transaction(function () use ($videojuego, $datos) {
+            $videojuego->save();
+            $this->guardarRelaciones($videojuego->id, $datos);
+            $this->guardarProductoVinculado($videojuego);
+        });
 
         return redirect()->route('admin.videojuegos.edit', $videojuego->id)->with('success', 'Videojuego ingresado correctamente.');
     }
@@ -83,30 +95,16 @@ class VideojuegosController extends Controller
         $generosElegidos = DB::table('videojuego_genero')->where('videojuego_id', $videojuego->id)->pluck('genero_id')->all();
         $desarrolladoresElegidos = DB::table('videojuego_desarrollador')->where('videojuego_id', $videojuego->id)->pluck('desarrollador_id')->all();
         $imagenesGuardadas = preg_split('/\R+/', (string) $videojuego->imagenes, -1, PREG_SPLIT_NO_EMPTY);
+        $productoVinculado = DB::table('productos')->where('videojuego_id', $videojuego->id)->first(['id', 'nombre']);
+        $tieneVarianteActiva = $productoVinculado && DB::table('producto_variantes')
+            ->where('producto_id', $productoVinculado->id)->where('activo', 1)->exists();
 
-        return view('admin.videojuegos.edit', compact('videojuego', 'clasificaciones', 'plataformas', 'generos', 'desarrolladores', 'plataformasElegidas', 'generosElegidos', 'desarrolladoresElegidos', 'imagenesGuardadas'));
+        return view('admin.videojuegos.edit', compact('videojuego', 'clasificaciones', 'plataformas', 'generos', 'desarrolladores', 'plataformasElegidas', 'generosElegidos', 'desarrolladoresElegidos', 'imagenesGuardadas', 'productoVinculado', 'tieneVarianteActiva'));
     }
 
-    public function update(Request $request, Videojuegos $videojuego)
+    public function update(VideojuegoRequest $request, Videojuegos $videojuego)
     {
-        $datos = $request->validate([
-            'nombre' => 'required|string|max:180|unique:videojuegos,nombre,'.$videojuego->id,
-            'descripcion' => 'nullable|string',
-            'portada_archivo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
-            'imagenes_archivo.*' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
-            'trailer' => 'nullable|string|max:255',
-            'requisitos_tecnicos' => 'nullable|string',
-            'fecha_lanzamiento' => 'nullable|date',
-            'es_preventa' => 'required|integer|in:0,1',
-            'clasificacion_esrb_id' => 'required|exists:clasificaciones_esrb,id',
-            'activo' => 'required|integer|in:0,1',
-            'plataformas' => 'nullable|array',
-            'plataformas.*' => 'integer|exists:plataformas,id',
-            'generos' => 'nullable|array',
-            'generos.*' => 'integer|exists:generos,id',
-            'desarrolladores' => 'nullable|array',
-            'desarrolladores.*' => 'integer|exists:desarrolladores,id',
-        ]);
+        $datos = $request->validated();
 
         $videojuego->nombre = $datos['nombre'];
         $videojuego->descripcion = $datos['descripcion'] ?? null;
@@ -125,9 +123,11 @@ class VideojuegosController extends Controller
             $galeria[] = 'storage/'.$imagen->storeAs('juegos', Str::uuid().'.'.$imagen->extension(), 'public');
         }
         $videojuego->imagenes = implode("\n", array_unique($galeria));
-        $videojuego->save();
-        $this->guardarRelaciones($videojuego->id, $datos);
-        $this->guardarProductoVinculado($videojuego);
+        DB::transaction(function () use ($videojuego, $datos) {
+            $videojuego->save();
+            $this->guardarRelaciones($videojuego->id, $datos);
+            $this->guardarProductoVinculado($videojuego);
+        });
 
         return redirect()->route('admin.videojuegos.edit', $videojuego->id)->with('success', 'Videojuego actualizado correctamente.');
     }
@@ -155,10 +155,12 @@ class VideojuegosController extends Controller
 
     private function guardarProductoVinculado(Videojuegos $videojuego): void
     {
-        $categoriaId = DB::table('categorias')->where('nombre', 'Videojuegos')->value('id');
-        if (! $categoriaId) {
-            return;
-        }
+        $categoriaId = DB::table('categorias')->where('nombre', 'Videojuegos')->value('id')
+            ?? DB::table('categorias')->insertGetId([
+                'nombre' => 'Videojuegos',
+                'descripcion' => 'Juegos físicos y digitales para distintas plataformas.',
+                'activo' => 1,
+            ]);
 
         DB::table('productos')->updateOrInsert(
             ['videojuego_id' => $videojuego->id],

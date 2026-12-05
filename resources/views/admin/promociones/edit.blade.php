@@ -6,7 +6,7 @@
 @section('contenido')
 <div class="card border"><div class="card-body">
     <p class="text-secondary">Actualiza los datos y las variantes asociadas a esta promoción.</p>
-    <form method="POST" action="{{ route('admin.promociones.update', $promocion) }}">
+    <form method="POST" action="{{ route('admin.promociones.update', ['promocion' => $promocion->id]) }}">
         @csrf
         @method('PUT')
         <div class="row g-3">
@@ -56,13 +56,13 @@
                 @error('variantes')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
                 @error('variantes.*')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
                 @php
-                    $seleccionActual = old('variantes', $variantesSeleccionadas);
+                    $seleccionActual = old('variantes', $seleccionadas);
                 @endphp
                 <div class="border rounded p-3" style="max-height: 280px; overflow-y:auto">
                     @forelse ($variantes as $variante)
                         <label class="d-flex gap-2 align-items-start py-2 border-bottom">
                             <input type="checkbox" name="variantes[]" value="{{ $variante->id }}" @checked(in_array($variante->id, $seleccionActual))>
-                            <span>{{ $variante->Productos->nombre ?? 'Producto' }} — {{ $variante->nombre_variante ?: 'Variante' }} <small class="text-secondary">· SKU {{ $variante->sku }} · L {{ number_format((float) $variante->precio, 2) }}</small></span>
+                            <span>{{ $variante->producto ?? 'Producto' }} — {{ $variante->nombre_variante ?: 'Variante' }} <small class="text-secondary">· SKU {{ $variante->sku }} · L {{ number_format((float) $variante->precio, 2) }}</small></span>
                         </label>
                     @empty
                         <p class="text-secondary mb-0">No hay variantes activas disponibles para promocionar.</p>

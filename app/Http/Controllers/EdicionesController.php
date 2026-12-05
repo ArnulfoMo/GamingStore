@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\EdicionRequest;
 use App\Models\Ediciones;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class EdicionesController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $buscar = trim((string) $request->query('buscar', ''));
         $conteoVariantes = DB::table('producto_variantes')
             ->select('edicion_id', DB::raw('COUNT(*) as variantes'))
             ->whereNotNull('edicion_id')
@@ -19,7 +21,13 @@ class EdicionesController extends Controller
             ->join('videojuegos as v', 'v.id', '=', 'e.videojuego_id')
             ->leftJoinSub($conteoVariantes, 'conteo_variantes', 'conteo_variantes.edicion_id', '=', 'e.id')
             ->select('e.*', 'v.nombre as videojuego', DB::raw('COALESCE(conteo_variantes.variantes, 0) as variantes'))
-            ->orderBy('v.nombre')->orderBy('e.nombre')->paginate(15);
+            ->when($buscar !== '', function ($query) use ($buscar) {
+                $like = '%'.addcslashes($buscar, '%_\\').'%';
+                $query->where(function ($filtro) use ($like) {
+                    $filtro->where('e.nombre', 'like', $like)->orWhere('v.nombre', 'like', $like);
+                });
+            })
+            ->orderBy('v.nombre')->orderBy('e.nombre')->paginate(15)->withQueryString();
 
         return view('admin.ediciones.index', compact('ediciones'));
     }
@@ -30,17 +38,9 @@ class EdicionesController extends Controller
         return view('admin.ediciones.create', compact('videojuegos'));
     }
 
-    public function store(Request $request)
+    public function store(EdicionRequest $request)
     {
-        $datos = $request->validate([
-            'videojuego_id' => 'required|exists:videojuegos,id',
-            'nombre' => 'required|string|max:100',
-            'descripcion' => 'nullable|string',
-        ]);
-
-        if (DB::table('ediciones')->where('videojuego_id', $datos['videojuego_id'])->where('nombre', $datos['nombre'])->exists()) {
-            return back()->withInput()->withErrors(['nombre' => 'Ese videojuego ya tiene una edición con ese nombre.']);
-        }
+        $datos = $request->validated();
 
         $edicion = Ediciones::create($datos);
 
@@ -53,17 +53,9 @@ class EdicionesController extends Controller
         return view('admin.ediciones.edit', compact('edicion', 'videojuegos'));
     }
 
-    public function update(Request $request, Ediciones $edicion)
+    public function update(EdicionRequest $request, Ediciones $edicion)
     {
-        $datos = $request->validate([
-            'videojuego_id' => 'required|exists:videojuegos,id',
-            'nombre' => 'required|string|max:100',
-            'descripcion' => 'nullable|string',
-        ]);
-
-        if (DB::table('ediciones')->where('videojuego_id', $datos['videojuego_id'])->where('nombre', $datos['nombre'])->where('id', '!=', $edicion->id)->exists()) {
-            return back()->withInput()->withErrors(['nombre' => 'Ese videojuego ya tiene una edición con ese nombre.']);
-        }
+        $datos = $request->validated();
 
         $edicion->update($datos);
         return redirect()->route('admin.ediciones.edit', $edicion->id)->with('success', 'Edición actualizada correctamente.');

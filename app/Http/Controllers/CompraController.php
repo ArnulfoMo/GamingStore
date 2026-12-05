@@ -12,6 +12,8 @@ use App\Models\ProductoVarianteCompra;
 use App\Models\Inventario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Support\AlcanceSucursal;
+use App\Http\Requests\CompraRequest;
 
 
 class CompraController extends Controller
@@ -19,13 +21,30 @@ class CompraController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         $compras = Compra::with([
             'proveedor',
             'sucursal',
             'empleado'
         ])->orderBy('id', 'desc')->paginate(10);
+        $alcance = AlcanceSucursal::de(auth()->user());
+        $buscar = trim((string) $request->query('buscar', ''));
+
+        $compras = Compra::with(['proveedor', 'sucursal', 'empleado'])
+            ->when($alcance, fn ($q) => $q->where('sucursal_id', $alcance))
+            ->when($buscar !== '', function ($query) use ($buscar) {
+                $like = '%'.addcslashes($buscar, '%_\\').'%';
+                $query->where(function ($filtro) use ($like) {
+                    $filtro->whereHas('proveedor', fn ($p) => $p->where('nombre', 'like', $like))
+                        ->orWhereHas('empleado', fn ($e) => $e->where('identidad', 'like', $like)
+                            ->orWhere('primer_nombre', 'like', $like)->orWhere('primer_apellido', 'like', $like)
+                            ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)))
+                        ->orWhereHas('sucursal', fn ($s) => $s->where('nombre', 'like', $like));
+                });
+            })
+            ->orderBy('id', 'desc')
+            ->paginate(10)->withQueryString();
 
         return view('admin.compras.index', compact('compras'));
     }
@@ -54,25 +73,9 @@ class CompraController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
-{
-    $datos = $request->validate([
-        'proveedor_id' => 'required|exists:proveedores,id',
-        'sucursal_id' => 'required|exists:sucursales,id',
-        'empleado_id' => 'nullable|exists:empleados,id',
-        'fecha' => 'required|date',
-        'impuesto' => 'required|numeric|min:0',
-        'observaciones' => 'nullable|string',
-
-        'detalles' => 'required|array|min:1',
-        'detalles.*.producto_variante_id' => [
-            'required',
-            'exists:producto_variantes,id',
-            'distinct'
-        ],
-        'detalles.*.cantidad' => 'required|integer|min:1',
-        'detalles.*.costo_unitario' => 'required|numeric|min:0.01',
-    ]);
+    public function store(CompraRequest $request)
+    {
+    $datos = $request->validated();
 
     DB::transaction(function () use ($datos) {
 
@@ -133,6 +136,9 @@ class CompraController extends Controller
         'detalles.productoVariante.producto'
     ])->findOrFail($id);
 
+    $alcance = AlcanceSucursal::de(auth()->user());
+    abort_if($alcance !== null && (int) $compra->sucursal_id !== $alcance, 403);
+
     return view('admin.compras.show', compact('compra'));
 }
 
@@ -171,8 +177,8 @@ class CompraController extends Controller
      * Update the specified resource in storage.
      */
     
-public function update(Request $request, string $id)
-{
+    public function update(CompraRequest $request, string $id)
+    {
     $compra = Compra::findOrFail($id);
 
     if ($compra->estado != Compra::PENDIENTE) {
@@ -181,23 +187,7 @@ public function update(Request $request, string $id)
             ->with('error', 'Solo se pueden editar compras pendientes.');
     }
 
-    $datos = $request->validate([
-        'proveedor_id' => 'required|exists:proveedores,id',
-        'sucursal_id' => 'required|exists:sucursales,id',
-        'empleado_id' => 'nullable|exists:empleados,id',
-        'fecha' => 'required|date',
-        'impuesto' => 'required|numeric|min:0',
-        'observaciones' => 'nullable|string',
-
-        'detalles' => 'required|array|min:1',
-        'detalles.*.producto_variante_id' => [
-            'required',
-            'exists:producto_variantes,id',
-            'distinct'
-        ],
-        'detalles.*.cantidad' => 'required|integer|min:1',
-        'detalles.*.costo_unitario' => 'required|numeric|min:0.01',
-    ]);
+    $datos = $request->validated();
 
     DB::transaction(function () use ($compra, $datos) {
 
@@ -248,7 +238,7 @@ public function update(Request $request, string $id)
 }
     
     public function confirmar(string $id)
-{
+    {
     $compra = Compra::findOrFail($id);
 
     if (!$compra->puedePasarA(Compra::CONFIRMADA)) {
@@ -264,7 +254,7 @@ public function update(Request $request, string $id)
     return redirect()
         ->route('admin.compras.index')
         ->with('success', 'Compra confirmada correctamente.');
-}    
+    }    
      
     public function recibir(string $id, InventarioService $inventario)
     {
@@ -273,6 +263,9 @@ public function update(Request $request, string $id)
                 $compra = Compra::with('detalles.productoVariante')
                 ->lockForUpdate()
                 ->findOrFail($id);
+
+                $alcance = AlcanceSucursal::de(auth()->user());
+                abort_if($alcance !== null && (int) $compra->sucursal_id !== $alcance, 403);
 
             if (!$compra->puedePasarA(Compra::RECIBIDA)) {
                 throw new \DomainException('Esta compra no puede ser recibida.');

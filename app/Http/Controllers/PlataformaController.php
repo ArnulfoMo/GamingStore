@@ -14,7 +14,13 @@ class PlataformaController extends Controller
      */
     public function index(Request $request)
     {
-        $plataformas = Plataforma::orderBy('id', 'desc')->paginate(10);
+        $buscar = trim((string) $request->query('buscar', ''));
+        $plataformas = Plataforma::when($buscar !== '', function ($query) use ($buscar) {
+            $like = '%'.addcslashes($buscar, '%_\\').'%';
+            $query->where(function ($filtro) use ($like) {
+                $filtro->where('nombre', 'like', $like)->orWhere('descripcion', 'like', $like);
+            });
+        })->orderBy('id', 'desc')->paginate(10)->withQueryString();
 
         if ($request->ajax()) {
             return view('admin.plataformas.partials.tabla', compact('plataformas'));

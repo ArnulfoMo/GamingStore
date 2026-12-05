@@ -20,8 +20,7 @@ class FacturasController extends Controller
             $consulta->where(function ($q) use ($buscar) {
                 $q->where('numero_factura', 'like', "%{$buscar}%")
                   ->orWhere('nombre_cliente', 'like', "%{$buscar}%")
-                  ->orWhere('RTN_cliente', 'like', "%{$buscar}%")
-                  ->orWhere('venta_id', $buscar);
+                  ->orWhere('RTN_cliente', 'like', "%{$buscar}%");
             });
         }
 

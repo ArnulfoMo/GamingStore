@@ -8,6 +8,7 @@
 @endsection
 
 @section('contenido')
+@include('admin.partials.filtro-busqueda', ['accion' => route('admin.clasificaciones-esrb.index'), 'placeholder' => 'Código, nombre o edad mínima'])
 <div id="catalogo-status" class="alert d-none" role="status" aria-live="polite"></div>
 <div class="card">
     <div class="card-body">

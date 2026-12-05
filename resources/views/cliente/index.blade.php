@@ -39,7 +39,7 @@
                             <h2>{{ $juego->nombre }}</h2>
                             <p>{{ $juego->descripcion }}</p>
                             <div class="launch-meta">{{ $juego->plataformas ?: 'Varias plataformas' }}</div>
-                            <strong class="launch-price">Desde L {{ number_format((float)$juego->precio, 2) }}</strong>
+                            <div class="launch-price-row">@if($juego->en_oferta)<del class="promo-price-old">Desde L {{ number_format((float)$juego->precio_original, 2) }}</del>@endif<strong class="launch-price {{ $juego->en_oferta ? 'promo-price-current' : '' }}">Desde L {{ number_format((float)$juego->precio, 2) }}</strong>@if($juego->en_oferta)<span class="game-promo-badge">Oferta</span>@endif</div>
                             <div class="launch-actions">
                                 <a class="btn btn-brand" href="{{ route('tienda.videojuegos.show', $juego->id) }}">Ver juego <span aria-hidden="true">↗</span></a>
                                 @if(file_exists(public_path('modelos3d/'.\Illuminate\Support\Str::slug($juego->nombre).'.html')))

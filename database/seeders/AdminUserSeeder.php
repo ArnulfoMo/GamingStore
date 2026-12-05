@@ -17,7 +17,6 @@ class AdminUserSeeder extends Seeder
         DB::transaction(function () {
             $user = User::firstOrCreate(['email' => 'admin@gamingstore.hn'], [
                 'name' => 'Administrador',
-                'gamertag' => 'AdminGaming',
                 'password' => Hash::make('Admin12345'),
             ]);
 

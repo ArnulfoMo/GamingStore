@@ -24,4 +24,9 @@ class ProductoVarianteCompra extends Model
     {
         return $this->hasMany(Inventario::class, 'producto_variante_id');
     }
+
+    public function plataforma()
+    {
+    return $this->belongsTo(Plataforma::class, 'plataforma_id');
+    }
 }

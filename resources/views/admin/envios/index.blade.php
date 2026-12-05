@@ -143,7 +143,7 @@
                         <input type="text"
                                name="buscar"
                                class="form-control"
-                               placeholder="Seguimiento o venta"
+                               placeholder="Número de seguimiento"
                                value="{{ request('buscar') }}">
                     </div>
 

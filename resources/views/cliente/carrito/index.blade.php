@@ -126,7 +126,7 @@ function pintar(carrito) {
             <td>${esc(it.nombre)}
                 <div class="small text-muted">${esc(it.variante ?? '')} <span class="ms-1">SKU: ${esc(it.sku)}</span></div></td>
             <td><span class="badge ${it.formato === 'Digital' ? 'text-bg-info' : 'text-bg-secondary'}">${esc(it.formato)}</span></td>
-            <td class="text-end">${dinero(it.precio)}</td>
+            <td class="text-end">${it.promocion ? `<del class="d-block text-muted small">${dinero(it.precio_original)}</del><strong class="text-success">${dinero(it.precio)}</strong><span class="d-block small text-success">${esc(it.promocion)}</span>` : dinero(it.precio)}</td>
             <td class="text-center">
                 <div class="btn-group btn-group-sm" role="group" aria-label="Cantidad">
                     <button type="button" class="btn btn-outline-light" aria-label="Quitar una unidad" data-accion="menos" data-id="${it.id}" data-cant="${it.cantidad}">-</button>
@@ -134,7 +134,7 @@ function pintar(carrito) {
                     <button type="button" class="btn btn-outline-light" aria-label="Agregar una unidad" data-accion="mas" data-id="${it.id}" data-cant="${it.cantidad}">+</button>
                 </div>
             </td>
-            <td class="text-end">${dinero(it.subtotal)}</td>
+            <td class="text-end">${dinero(it.subtotal)}${it.vence_promocion ? `<span class="d-block small text-muted">Vence ${new Date(it.vence_promocion.replace(' ', 'T')).toLocaleString('es-HN')}</span>` : ''}</td>
             <td class="text-end">
                 <button type="button" class="btn btn-sm btn-outline-danger" data-accion="quitar" data-id="${it.id}">
                     <i class="fas fa-trash-can me-1" aria-hidden="true"></i>Quitar

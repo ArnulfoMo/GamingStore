@@ -131,6 +131,9 @@
                             @endphp
                             <option value="{{ $variante->id }}"
                                     data-price="{{ $variante->precio }}"
+                                    data-original-price="{{ $variante->precio_original }}"
+                                    data-promo="{{ $variante->promocion }}"
+                                    data-promo-end="{{ $variante->vence_promocion }}"
                                     data-format="{{ $formatoNombre }}"
                                     data-platform="{{ $variante->plataforma ?: 'Plataforma por confirmar' }}"
                                     data-edition="{{ $variante->edicion ?: 'Edición estándar' }}"
@@ -147,10 +150,15 @@
                         <strong id="gameVariantAvailability">{{ $disponibilidadPrimeraVariante }}</strong>
                     </div>
 
-                    <div class="game-detail-price" id="gameVariantPrice">L {{ number_format((float) $primeraVariante->precio, 2) }}</div>
+                    <div class="game-detail-price-row" id="gameVariantPriceRow">
+                        @if ($primeraVariante->promocion)<del class="game-old-price">L {{ number_format((float) $primeraVariante->precio_original, 2) }}</del>@endif
+                        <strong class="game-detail-price" id="gameVariantPrice">L {{ number_format((float) $primeraVariante->precio, 2) }}</strong>
+                        @if ($primeraVariante->promocion)<span class="game-promo-badge">Oferta</span>@endif
+                    </div>
+                    <p class="game-promo-expiry" id="gamePromoExpiry" @if (!$primeraVariante->promocion) hidden @endif>Promoción{{ $primeraVariante->promocion ? ' «'.$primeraVariante->promocion.'»' : '' }} válida hasta el {{ $primeraVariante->vence_promocion ? \Illuminate\Support\Carbon::parse($primeraVariante->vence_promocion)->format('d/m/Y H:i') : '' }}.</p>
                     <div class="game-purchase-actions" data-purchase-actions
                          data-cart-url="{{ route('carrito.agregar') }}"
-                         data-cart-page="{{ route('carrito.index') }}"
+                         data-checkout-url="{{ route('checkout.index') }}"
                          data-wishlist-url="{{ route('lista-deseos.agregar') }}"
                          data-login-url="{{ route('login') }}"
                          data-csrf="{{ csrf_token() }}"
@@ -303,6 +311,19 @@
             document.getElementById('gameVariantPrice').textContent = new Intl.NumberFormat('es-HN', {
                 style: 'currency', currency: 'HNL', minimumFractionDigits: 2,
             }).format(price);
+            const promo = option.dataset.promo;
+            const priceRow = document.getElementById('gameVariantPriceRow');
+            priceRow.querySelector('.game-old-price')?.remove();
+            priceRow.querySelector('.game-promo-badge')?.remove();
+            if (promo) {
+                const old = document.createElement('del'); old.className = 'game-old-price';
+                old.textContent = new Intl.NumberFormat('es-HN', { style: 'currency', currency: 'HNL' }).format(Number(option.dataset.originalPrice));
+                const badge = document.createElement('span'); badge.className = 'game-promo-badge'; badge.textContent = 'Oferta';
+                priceRow.prepend(old); priceRow.append(badge);
+            }
+            const expiry = document.getElementById('gamePromoExpiry');
+            expiry.hidden = !promo;
+            expiry.textContent = promo ? `Promoción «${promo}» válida hasta el ${new Date(option.dataset.promoEnd.replace(' ', 'T')).toLocaleString('es-HN')}.` : '';
             document.getElementById('gameVariantSummary').textContent = `${option.dataset.platform} · ${option.dataset.edition} · ${option.dataset.format === 'Digital' ? 'Descarga digital' : 'Formato físico'}`;
             document.getElementById('gameVariantAvailability').textContent = option.dataset.availability;
         };

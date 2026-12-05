@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\PrecioPromocionalService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 class CatalogoController extends Controller
 {
-    public function show(int $productoId)
+    public function show(int $productoId, PrecioPromocionalService $preciosPromocionales)
     {
         $producto = DB::table('productos as p')
             ->join('videojuegos as v', 'v.id', '=', 'p.videojuego_id')
@@ -56,6 +57,15 @@ class CatalogoController extends Controller
                 DB::raw('COALESCE(SUM(i.stock), 0) as stock'),
                 DB::raw('COUNT(i.id) as registros_inventario'),
             ]);
+
+        $precios = $preciosPromocionales->paraVariantes($variantes);
+        $variantes->each(function ($variante) use ($precios) {
+            $precio = $precios[$variante->id] ?? ['precio' => (float) $variante->precio, 'precio_original' => (float) $variante->precio, 'promocion' => null, 'vence' => null];
+            $variante->precio_original = $precio['precio_original'];
+            $variante->precio = $precio['precio'];
+            $variante->promocion = $precio['promocion'];
+            $variante->vence_promocion = $precio['vence'];
+        });
 
         $generos = DB::table('videojuego_genero as vg')
             ->join('generos as g', 'g.id', '=', 'vg.genero_id')
@@ -121,6 +131,11 @@ class CatalogoController extends Controller
                 $join->on('pv.producto_id', '=', 'p.id')->where('pv.activo', 1);
             })
             ->leftJoin('plataformas as pl', 'pl.id', '=', 'pv.plataforma_id')
+            ->leftJoin('promocion_productos as hero_pp', 'hero_pp.producto_variante_id', '=', 'pv.id')
+            ->leftJoin('promociones as hero_promo', function ($join) {
+                $join->on('hero_promo.id', '=', 'hero_pp.promocion_id')->where('hero_promo.activo', 1)
+                    ->where('hero_promo.fecha_inicio', '<=', now())->where('hero_promo.fecha_fin', '>=', now());
+            })
             ->where('p.activo', 1)->where('v.activo', 1)->whereIn('p.nombre', $nombresDestacados)
             ->groupBy('p.id', 'p.nombre', 'p.descripcion', 'p.imagen', 'p.videojuego_id', 'v.descripcion', 'v.portada', 'v.trailer', 'v.es_preventa')
             ->orderByRaw('FIELD(p.nombre, '.implode(',', array_fill(0, count($nombresDestacados), '?')).')', $nombresDestacados)
@@ -129,7 +144,9 @@ class CatalogoController extends Controller
                 DB::raw("COALESCE(NULLIF(v.descripcion, ''), p.descripcion) as descripcion"),
                 DB::raw("COALESCE(NULLIF(v.portada, ''), NULLIF(p.imagen, '')) as imagen"),
                 'p.videojuego_id', 'v.trailer', 'v.es_preventa',
-                DB::raw('MIN(pv.precio) as precio'),
+                DB::raw('MIN(CASE WHEN hero_promo.id IS NULL THEN pv.precio WHEN hero_promo.tipo_descuento = 1 THEN pv.precio * (1 - hero_promo.valor_descuento / 100) ELSE GREATEST(0, pv.precio - hero_promo.valor_descuento) END) as precio'),
+                DB::raw('MIN(pv.precio) as precio_original'),
+                DB::raw('MAX(CASE WHEN hero_promo.id IS NULL THEN 0 ELSE 1 END) as en_oferta'),
                 DB::raw('MAX(CASE WHEN pv.formato = 1 THEN 1 ELSE 0 END) as tiene_fisico'),
                 DB::raw("GROUP_CONCAT(DISTINCT pl.nombre ORDER BY pl.nombre SEPARATOR ' · ') as plataformas"),
             ])->map(fn ($juego) => $this->prepararImagen($juego))->values();
@@ -193,10 +210,30 @@ class CatalogoController extends Controller
             $query->whereNotNull('v.id')->where('v.fecha_lanzamiento', '>=', now()->subDays(90)->toDateString());
         }
         if ($busqueda !== '') {
-            $query->where(function ($where) use ($busqueda) {
+            $aliasJuegos = [
+                'gta' => 'Grand Theft Auto',
+                'gta 5' => 'Grand Theft Auto V',
+                'gta 6' => 'Grand Theft Auto VI',
+                'ds3' => 'Dark Souls III',
+                'rdr2' => 'Red Dead Redemption 2',
+                're4' => 'Resident Evil 4',
+                'sf6' => 'Street Fighter 6',
+                'ff7 remake' => 'Final Fantasy VII Remake Intergrade',
+                'ff16' => 'Final Fantasy XVI',
+                'bg3' => 'Baldur’s Gate 3',
+                'mk1' => 'Mortal Kombat 1',
+            ];
+            $alias = $aliasJuegos[mb_strtolower($busqueda)] ?? null;
+
+            $query->where(function ($where) use ($busqueda, $alias) {
                 $where->where('p.nombre', 'like', '%'.$busqueda.'%')
                     ->orWhere('p.descripcion', 'like', '%'.$busqueda.'%')
                     ->orWhere('v.descripcion', 'like', '%'.$busqueda.'%');
+
+                if ($alias !== null) {
+                    $where->orWhere('p.nombre', 'like', $alias.'%')
+                        ->orWhere('v.nombre', 'like', $alias.'%');
+                }
             });
         }
 
@@ -204,6 +241,7 @@ class CatalogoController extends Controller
             'p.id', 'p.nombre', 'p.descripcion', 'p.videojuego_id', 'v.trailer', 'v.portada', 'er.codigo as clasificacion',
             DB::raw("COALESCE(NULLIF(v.portada, ''), NULLIF(p.imagen, '')) as imagen"),
             DB::raw('MIN(CASE WHEN promo.id IS NULL THEN pv.precio WHEN promo.tipo_descuento = 1 THEN pv.precio * (1 - promo.valor_descuento / 100) ELSE GREATEST(0, pv.precio - promo.valor_descuento) END) as precio'),
+            DB::raw('MIN(pv.precio) as precio_original'),
             DB::raw('MAX(CASE WHEN promo.id IS NULL THEN 0 ELSE 1 END) as en_oferta'),
             DB::raw("GROUP_CONCAT(DISTINCT pl.nombre ORDER BY pl.nombre SEPARATOR ' · ') as plataformas"),
             DB::raw("GROUP_CONCAT(DISTINCT CASE WHEN pv.formato = 2 THEN 'Digital' ELSE 'Físico' END ORDER BY pv.formato SEPARATOR ' · ') as formatos"),
