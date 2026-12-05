@@ -72,6 +72,8 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{{ asset('admin-assets/js/main.js') }}?v={{ filemtime(public_path('admin-assets/js/main.js')) }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
     @stack('scripts')
 </body>
 </html>
