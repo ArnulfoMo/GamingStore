@@ -36,6 +36,7 @@ Route::middleware(['auth', 'admin'])
 
         Route::post('compras/{compra}/confirmar', [CompraController::class, 'confirmar'])->name('compras.confirmar');
         Route::post('compras/{compra}/cancelar', [CompraController::class, 'cancelar'])->name('compras.cancelar');
+        Route::post('compras/{compra}/devolver', [CompraController::class, 'devolver'])->name('compras.devolver');
 
         // Claves digitales: cargar e invalidar
         Route::post('claves-digitales', [ClaveDigitalController::class, 'store'])->name('claves-digitales.store');

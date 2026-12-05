@@ -27,7 +27,7 @@
                     <td>#{{ $clave->id }}</td>
                     <td class="text-break">{{ $clave->productoVariante->producto->nombre ?? 'Producto' }}</td>
                     <td>{{ $clave->productoVariante->sku ?? '—' }}</td>
-                    <td>{{ $clave->sucursal->nombre ?? 'Sin sucursal' }}</td>
+                    <td>{{ $clave->sucursal->nombre ?? 'Sin sucursal' }}<div class="text-secondary small">{{ $clave->sucursal->tienda->nombre_tienda ?? '' }}</div></td>
                     <td>
                         @if ($estadoClave === ClaveDigital::DISPONIBLE)
                             <span class="badge text-bg-success">Disponible</span>

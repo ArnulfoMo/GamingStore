@@ -254,6 +254,33 @@ class CompraController extends Controller
     return redirect()->route('admin.compras.index')
         ->with('success', 'Compra recibida y existencias actualizadas correctamente.');
     }
+
+    public function devolver(string $id, InventarioService $inventario)
+    {
+    try {
+        DB::transaction(function () use ($id, $inventario) {
+            $compra = Compra::with('detalles.productoVariante')->lockForUpdate()->findOrFail($id);
+
+            if (! $compra->puedePasarA(Compra::DEVUELTA)) {
+                throw new \DomainException('Esta compra no puede devolverse.');
+            }
+
+            foreach ($compra->detalles as $detalle) {
+                // Solo los físicos tienen stock; las claves digitales se invalidan en su pantalla.
+                if ((int) $detalle->productoVariante->formato === 1) {
+                    $inventario->descontar($compra->sucursal_id, $detalle->producto_variante_id, $detalle->cantidad);
+                }
+            }
+
+            $compra->update(['estado' => Compra::DEVUELTA]);
+        });
+    } catch (\DomainException $e) {
+        return redirect()->route('admin.compras.index')->with('error', $e->getMessage());
+    }
+
+    return redirect()->route('admin.compras.index')
+        ->with('success', 'Compra devuelta y existencias ajustadas correctamente.');
+    }
     
     public function cancelar(string $id)
     {

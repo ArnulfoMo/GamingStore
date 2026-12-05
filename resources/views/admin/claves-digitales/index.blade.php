@@ -82,7 +82,7 @@
                         <tr>
                             <td>{{ $fila->productoVariante->producto->nombre ?? 'Producto' }}</td>
                             <td>{{ $fila->productoVariante->sku ?? '—' }}</td>
-                            <td>{{ $fila->sucursal->nombre ?? 'Sin sucursal' }}</td>
+                            <td>{{ $fila->sucursal->nombre ?? 'Sin sucursal' }}<div class="text-secondary small">{{ $fila->sucursal->tienda->nombre_tienda ?? '' }}</div></td>
                             <td class="text-end">{{ $fila->disponibles }}</td>
                             <td class="text-end">{{ $fila->vendidas }}</td>
                             <td class="text-end">{{ $fila->invalidadas }}</td>

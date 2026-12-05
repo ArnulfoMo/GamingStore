@@ -35,7 +35,7 @@ class ClaveDigitalController extends Controller
                 .'SUM(estado = '.ClaveDigital::INVALIDADA.') as invalidadas'
             )
             ->groupBy('producto_variante_id', 'sucursal_id')
-            ->with(['productoVariante.producto', 'sucursal'])
+            ->with(['productoVariante.producto', 'sucursal.tienda'])
             ->get();
 
         // Listado: NUNCA se seleccionan codigo_encriptado ni codigo_hash

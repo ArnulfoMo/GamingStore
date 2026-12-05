@@ -34,7 +34,7 @@
                         {{ $variante->sku ?? '—' }}
                         <div class="text-secondary">{{ $variante->codigo_barras ?? 'Sin código de barras' }}</div>
                     </td>
-                    <td>{{ $item->sucursal->nombre ?? '—' }}</td>
+                    <td>{{ $item->sucursal->nombre ?? '—' }}<div class="text-secondary small">{{ $item->sucursal->tienda->nombre_tienda ?? '' }}</div></td>
                     <td class="text-end fw-bold">{{ $item->stock }}</td>
                     <td>
                         <input type="number" min="0" max="100000" name="stock_minimo" form="inv-{{ $item->id }}"
