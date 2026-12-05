@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-labelledby="title desc" shape-rendering="crispEdges">
+  <title id="title">Gaming Store</title>
+  <desc id="desc">Banner de estilo pixel art para una tienda de videojuegos</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#100d22"/><stop offset="1" stop-color="#24123e"/></linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#9a63d7" stroke-opacity=".12"/></pattern>
+  </defs>
+  <rect width="1200" height="330" rx="20" fill="url(#bg)"/>
+  <rect x="12" y="12" width="1176" height="306" rx="14" fill="url(#grid)" stroke="#9f68e6" stroke-width="3"/>
+  <path d="M60 48h16v16H60zm32 0h16v16H92zm-32 32h16v16H60zm32 0h16v16H92zm-32 32h16v16H60zm32 0h16v16H92zM1092 48h16v16h-16zm32 0h16v16h-16zm-32 32h16v16h-16zm32 0h16v16h-16zm-32 32h16v16h-16zm32 0h16v16h-16z" fill="#b98aff" opacity=".72"/>
+  <g transform="translate(115 112)">
+    <path d="M35 32h36v-16h54v16h36v18h18v72h-18v18h-36v-18H71v18H35v-18H17V50h18z" fill="#8c58cb" stroke="#e2caff" stroke-width="5"/>
+    <path d="M55 55h18v18H55zm-9 9h36v18H46z" fill="#171027"/>
+    <path d="M125 57h15v15h-15zm22 22h15v15h-15z" fill="#ffe477"/>
+    <path d="M82 25h38v8H82z" fill="#b98aff"/>
+    <path d="M50 123h32v12H50zm72 0h32v12h-32z" fill="#58337e"/>
+  </g>
+  <text x="600" y="145" text-anchor="middle" fill="#fff" font-family="monospace" font-size="58" font-weight="800" letter-spacing="5">GAMING STORE</text>
+  <text x="600" y="190" text-anchor="middle" fill="#c99aff" font-family="monospace" font-size="20" letter-spacing="3">VIDEOJUEGOS · CONSOLAS · ACCESORIOS</text>
+  <rect x="440" y="225" width="320" height="42" rx="5" fill="#663d91" stroke="#d3b0ff" stroke-width="2"/>
+  <text x="600" y="253" text-anchor="middle" fill="#fff" font-family="monospace" font-size="17" font-weight="700" letter-spacing="2">PRESS START TO EXPLORE</text>
+  <path d="M1045 220h16v16h-16zm16 16h16v16h-16zm16-16h16v16h-16zm16 16h16v16h-16z" fill="#65e6bb"/>
+</svg>

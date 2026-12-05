@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\PrecioPromocionalService;
+use App\Support\AliasBusquedaCatalogo;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -210,29 +211,25 @@ class CatalogoController extends Controller
             $query->whereNotNull('v.id')->where('v.fecha_lanzamiento', '>=', now()->subDays(90)->toDateString());
         }
         if ($busqueda !== '') {
-            $aliasJuegos = [
-                'gta' => 'Grand Theft Auto',
-                'gta 5' => 'Grand Theft Auto V',
-                'gta 6' => 'Grand Theft Auto VI',
-                'ds3' => 'Dark Souls III',
-                'rdr2' => 'Red Dead Redemption 2',
-                're4' => 'Resident Evil 4',
-                'sf6' => 'Street Fighter 6',
-                'ff7 remake' => 'Final Fantasy VII Remake Intergrade',
-                'ff16' => 'Final Fantasy XVI',
-                'bg3' => 'Baldur’s Gate 3',
-                'mk1' => 'Mortal Kombat 1',
-            ];
-            $alias = $aliasJuegos[mb_strtolower($busqueda)] ?? null;
+            $termino = mb_strtolower($busqueda);
+            $aliasJuego = AliasBusquedaCatalogo::VIDEOJUEGOS[$termino] ?? null;
+            $aliasProducto = AliasBusquedaCatalogo::PRODUCTOS[$termino] ?? null;
 
-            $query->where(function ($where) use ($busqueda, $alias) {
+            $query->where(function ($where) use ($busqueda, $aliasJuego, $aliasProducto) {
                 $where->where('p.nombre', 'like', '%'.$busqueda.'%')
                     ->orWhere('p.descripcion', 'like', '%'.$busqueda.'%')
                     ->orWhere('v.descripcion', 'like', '%'.$busqueda.'%');
 
-                if ($alias !== null) {
-                    $where->orWhere('p.nombre', 'like', $alias.'%')
-                        ->orWhere('v.nombre', 'like', $alias.'%');
+                if ($aliasJuego !== null) {
+                    $where->orWhere('p.nombre', 'like', $aliasJuego.'%')
+                        ->orWhere('v.nombre', 'like', $aliasJuego.'%');
+                }
+
+                if ($aliasProducto !== null) {
+                    $likeAlias = '%'.$aliasProducto.'%';
+                    $where->orWhere('p.nombre', 'like', $likeAlias)
+                        ->orWhere('p.descripcion', 'like', $likeAlias)
+                        ->orWhere('pl.nombre', 'like', $likeAlias);
                 }
             });
         }

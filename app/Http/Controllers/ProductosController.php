@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProductoRequest;
 use App\Models\Productos;
+use App\Support\AliasBusquedaCatalogo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,9 +26,17 @@ class ProductosController extends Controller
             ->select('p.*', 'c.nombre as categoria_nombre', 'resumen_variantes.sku', 'resumen_variantes.precio')
             ->when($buscar !== '', function ($query) use ($buscar) {
                 $like = '%'.addcslashes($buscar, '%_\\').'%';
-                $query->where(function ($filtro) use ($like) {
+                $alias = AliasBusquedaCatalogo::PRODUCTOS[mb_strtolower($buscar)] ?? null;
+
+                $query->where(function ($filtro) use ($like, $alias) {
                     $filtro->where('p.nombre', 'like', $like)->orWhere('c.nombre', 'like', $like)
-                        ->orWhere('resumen_variantes.sku', 'like', $like);
+                        ->orWhere('p.descripcion', 'like', $like)->orWhere('resumen_variantes.sku', 'like', $like);
+
+                    if ($alias !== null) {
+                        $likeAlias = '%'.$alias.'%';
+                        $filtro->orWhere('p.nombre', 'like', $likeAlias)
+                            ->orWhere('p.descripcion', 'like', $likeAlias);
+                    }
                 });
             })
             ->orderByDesc('p.id')

@@ -82,9 +82,10 @@
                     <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['nuevos' => 1]) }}#catalogo">Novedades</a></li>
                 </ul>
 
-                <form class="header-search me-lg-3" role="search" action="{{ route('inicio') }}" method="GET" id="gamingSearchForm">
+                <form class="header-search me-lg-3" role="search" action="{{ route('inicio') }}" method="GET" id="gamingSearchForm" data-api-url="{{ route('api.catalogo.index') }}" data-game-base="{{ url('/juegos') }}" data-product-base="{{ url('/productos') }}">
                     <input id="catalogSearch" name="q" type="search" value="{{ request('q') }}"
-                           placeholder="Buscar videojuegos, consolas, accesorios…" aria-label="Buscar productos" autocomplete="off">
+                           placeholder="Buscar videojuegos, consolas, accesorios…" aria-label="Buscar productos" aria-autocomplete="list" aria-controls="headerSearchSuggestions" aria-expanded="false" autocomplete="off">
+                    <div class="search-suggestions" id="headerSearchSuggestions" role="listbox" aria-label="Sugerencias de búsqueda"></div>
                     <button type="submit" aria-label="Buscar">
                         <i class="fas fa-magnifying-glass"></i>
                     </button>

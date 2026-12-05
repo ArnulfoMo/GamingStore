@@ -437,12 +437,14 @@ code { color: var(--orange); background: var(--orange-light); padding: .08em .38
   color: var(--text);
   border-bottom: 1px solid var(--border);
   transition: background-color var(--transition);
+  text-decoration: none;
 }
 .suggestion-item:last-child { border-bottom: none; }
 .suggestion-item:hover { background: var(--surface-2); color: var(--text); }
 .suggestion-item img { width: 42px; height: 42px; object-fit: contain; border-radius: var(--radius-sm); background: var(--surface-2); }
 .suggestion-item .s-name { font-size: .87rem; font-weight: 500; line-height: 1.3; }
 .suggestion-item .s-cat { font-size: .74rem; color: var(--text-muted); }
+.suggestion-placeholder { display:flex; width:42px; height:42px; align-items:center; justify-content:center; border-radius:var(--radius-sm); background:var(--surface-2); }
 
 /* Header action icons (theme, wishlist, cart, account) */
 .header-actions { display: flex; align-items: center; gap: .35rem; }

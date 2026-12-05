@@ -86,12 +86,19 @@
                 </label>
                 <label class="filter-check"><input type="checkbox" name="ofertas" value="1" @checked($soloOfertas)> Ofertas</label>
                 <label class="filter-check"><input type="checkbox" name="nuevos" value="1" @checked($soloNuevos)> Novedades</label>
-                <input type="search" id="catalogQuery" name="q" value="{{ $busqueda }}" placeholder="Buscar juegos y productos" aria-label="Buscar en el catálogo">
+                <div class="catalog-search-wrap">
+                    <input type="search" id="catalogQuery" name="q" value="{{ $busqueda }}" placeholder="Buscar juegos y productos" aria-label="Buscar en el catálogo" aria-autocomplete="list" aria-controls="catalogSearchSuggestions" aria-expanded="false" autocomplete="off">
+                    <div class="search-suggestions" id="catalogSearchSuggestions" role="listbox" aria-label="Sugerencias de búsqueda"></div>
+                </div>
                 <button class="btn btn-brand" type="submit">Aplicar filtros</button>
                 <a class="filter-reset" href="{{ route('inicio') }}">Limpiar</a>
             </form>
 
-            <div id="catalogResults" aria-live="polite">
+            <div id="catalogResults"
+                 data-api-url="{{ route('api.catalogo.index') }}"
+                 data-game-base="{{ url('/juegos') }}"
+                 data-product-base="{{ url('/productos') }}"
+                 aria-live="polite">
                 @include('cliente.partials.catalog-results')
             </div>
         </section>
