@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class DetalleVenta extends Model
 {
     protected $table = 'detalle_ventas';
-    public $timestamp = false;
+    public $timestamps = false;
 
     protected $fillable = [
         'venta_id', 

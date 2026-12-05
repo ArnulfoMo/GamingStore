@@ -6,12 +6,16 @@ use App\Models\Carrito;
 use App\Models\ListaDeseo;
 use App\Models\Productos;
 use App\Models\Producto_variantes;
+use App\Services\PrecioPromocionalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ListaDeseoController extends Controller
 {
-     // Arma la lista de deseos del usuario como arreglo para enviar en JSON
+    public function __construct(private PrecioPromocionalService $precios)
+    {
+    }
+
     private function armarResumen(): array
     {
         $deseos = ListaDeseo::where('usuario_id', auth()->id())
@@ -19,43 +23,61 @@ class ListaDeseoController extends Controller
             ->latest('created_at')
             ->get();
 
-        // Nombres de producto en UNA consulta
-        $nombres = Productos::whereIn('id', $deseos->pluck('variante.producto_id'))
-            ->pluck('nombre', 'id');
+        $variantes = $deseos->pluck('variante')->filter();
+        $ids = $variantes->pluck('id')->all();
 
-        $items = $deseos->map(function ($d) use ($nombres) {
+        $nombres = Productos::whereIn('id', $variantes->pluck('producto_id'))
+            ->pluck('nombre', 'id');
+        $promos = $this->precios->paraVariantes($ids);
+
+        $items = $deseos->map(function ($d) use ($nombres, $promos) {
             $v = $d->variante;
+            $precioOriginal = (float) $v->precio;
+            $promo = $promos[$v->id] ?? null;
+            $precioFinal = (float) ($promo['precio'] ?? $precioOriginal);
+            $ahorro = max(0, round($precioOriginal - $precioFinal, 2));
+            $enPromocion = $ahorro > 0 || ! empty($promo['promocion']);
 
             return [
-                'id'         => $d->id,
-                'nombre'     => $nombres[$v->producto_id] ?? 'Producto',
-                'variante'   => $v->nombre_variante,
-                'sku'        => $v->sku,
-                'formato'    => $v->formato == 1 ? 'Físico' : 'Digital',
-                'precio'     => (float) $v->precio,
-                'disponible' => (bool) $v->activo,
+                'id'               => $d->id,
+                'variante_id'      => $v->id,
+                'nombre'           => $nombres[$v->producto_id] ?? 'Producto',
+                'variante'         => $v->nombre_variante,
+                'sku'              => $v->sku,
+                'formato'          => $v->formato == 1 ? 'Físico' : 'Digital',
+                'precio_original'  => $precioOriginal,
+                'precio'           => $precioFinal,
+                'ahorro'           => $ahorro,
+                'en_promocion'     => $enPromocion,
+                'promocion'        => $promo['promocion'] ?? null,
+                'vence'            => $promo['vence'] ?? null,
+                'disponible'       => (bool) $v->activo,
             ];
-        });
+        })->values();
+
+        $enOferta = $items->where('en_promocion', true);
 
         return [
-            'items'    => $items->values(),
+            'items'    => $items,
             'cantidad' => $items->count(),
+            'analitica_ofertas' => [
+                'total_en_oferta'       => $enOferta->count(),
+                'ahorro_potencial'      => round((float) $enOferta->sum('ahorro'), 2),
+                'total_en_oferta_monto' => round((float) $enOferta->sum('precio'), 2),
+            ],
         ];
     }
 
-    // Página de la lista de deseos
     public function index()
     {
         return view('cliente.lista-deseos.index');
     }
 
-    // GET: devuelve la lista en JSON
     public function resumen()
     {
         return response()->json($this->armarResumen());
     }
 
-    // POST: guarda una variante como favorita
     public function agregar(Request $request)
     {
         $datos = $request->validate([
@@ -68,7 +90,6 @@ class ListaDeseoController extends Controller
             return response()->json(['message' => 'Este producto ya no está disponible.'], 422);
         }
 
-        // Si ya estaba guardado no se duplica
         ListaDeseo::firstOrCreate([
             'usuario_id'           => auth()->id(),
             'producto_variante_id' => $variante->id,
@@ -77,7 +98,6 @@ class ListaDeseoController extends Controller
         return response()->json($this->armarResumen());
     }
 
-    // DELETE: quita un favorito
     public function eliminar(ListaDeseo $deseo)
     {
         $this->autorizar($deseo);
@@ -87,7 +107,6 @@ class ListaDeseoController extends Controller
         return response()->json($this->armarResumen());
     }
 
-    // POST: pasa un favorito al carrito (agrega al carrito y lo quita de la lista)
     public function moverAlCarrito(ListaDeseo $deseo)
     {
         $this->autorizar($deseo);
@@ -96,7 +115,6 @@ class ListaDeseoController extends Controller
             return response()->json(['message' => 'Este producto ya no está disponible.'], 422);
         }
 
-        // Transacción: o se hacen las dos cosas, o ninguna
         $carritoCantidad = DB::transaction(function () use ($deseo) {
             $carrito = Carrito::firstOrCreate([
                 'usuario_id' => auth()->id(),
@@ -119,7 +137,6 @@ class ListaDeseoController extends Controller
         ]));
     }
 
-    // Seguridad: el favorito debe ser del usuario que inició sesión
     private function autorizar(ListaDeseo $deseo): void
     {
         abort_unless(
