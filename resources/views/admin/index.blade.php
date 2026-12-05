@@ -26,8 +26,22 @@
                         <h2 class="h6 text-light mb-0">Ingresos totales</h2>
                         <i class="bi bi-wallet2 fs-4 text-success" aria-hidden="true"></i>
                     </div>
-                    <p class="h4 fw-bold text-light text-break mb-2">L {{ number_format($ingresosTotales, 2) }}</p>
+                    <p class="h4 fw-bold text-light text-break mb-2">L {{ number_format($ingresosMes, 2) }}</p>
                     <p class="small text-body-secondary mb-0">Pagos aprobados de todos los meses</p>
+                </div>
+            </div>
+        </div>
+        
+
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Ticket promedio</h2>
+                        <i class="bi bi-receipt fs-4 text-primary" aria-hidden="true"></i>
+                    </div>
+                    <p class="h4 fw-bold text-light text-break mb-2">L {{ number_format($ticketPromedio, 2) }}</p>
+                    <p class="small text-body-secondary mb-0">Promedio por venta confirmada</p>
                 </div>
             </div>
         </div>
@@ -35,10 +49,35 @@
             <div class="card h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Ventas físicas</h2>
+                        <i class="bi bi-box-seam fs-4 text-success" aria-hidden="true"></i>
+                    </div>
+                    <p class="h4 fw-bold text-light text-break mb-2">{{ $cantidadFisicas }}</p>
+                    <p class="small text-body-secondary mb-0">{{ number_format($porcentajeFisicas, 1) }}% del total de ventas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Ventas digitales</h2>
+                        <i class="bi bi-cloud-download fs-4 text-info" aria-hidden="true"></i>
+                    </div>
+                    <p class="h4 fw-bold text-light text-break mb-2">{{ $cantidadDigitales }}</p>
+                    <p class="small text-body-secondary mb-0">{{ number_format($porcentajeDigitales, 1) }}% del total de ventas</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
                         <h2 class="h6 text-light mb-0">Ingresos del mes</h2>
                         <i class="bi bi-cash-stack fs-4 text-success" aria-hidden="true"></i>
                     </div>
-                    <p class="h4 fw-bold text-light text-break mb-2">L {{ number_format($ingresosMes, 2) }}</p>
+                    <p class="h4 fw-bold text-light text-break mb-2">L {{ number_format($ventasMes, 2) }}</p>
                     <p class="small text-body-secondary mb-0">Pagos aprobados de {{ $fechaActual->format('m/Y') }}</p>
                 </div>
             </div>
@@ -79,6 +118,106 @@
                 </div>
             </div>
         </div>
+
+
+        {{--6.2--}}
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Ventas por plataforma</h2>
+                        <i class="bi bi-controller fs-4 text-info" aria-hidden="true"></i>
+                    </div>
+
+                    <div id="graficaVentasPlataforma" style="min-height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Videojuegos más vendidos</h2>
+                        <i class="bi bi-trophy fs-4 text-warning" aria-hidden="true"></i>
+                    </div>
+
+                    <div id="graficaVideojuegosVendidos" style="min-height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Sugerencias de compras</h2>
+                        <i class="bi bi-cart-check fs-4 text-success" aria-hidden="true"></i>
+                    </div>
+
+                    @forelse ($sugerenciasCompra as $sugerencia)
+                        <div class="d-flex justify-content-between align-items-center gap-3 py-3 border-bottom border-secondary">
+                            <div class="min-width-0">
+                                <p class="text-light fw-semibold mb-1 text-break">
+                                    {{ $sugerencia->nombre }}
+                                </p>
+                                <small class="text-body-secondary">
+                                    {{ $sugerencia->usuarios_interesados }} usuarios interesados
+                                </small>
+                            </div>
+
+                            <div class="text-end flex-shrink-0">
+                                <p class="text-light mb-1 fw-bold">
+                                    {{ $sugerencia->unidades_vendidas }}
+                                </p>
+                                <small class="text-body-secondary">Unidades vendidas</small>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-body-secondary mb-0">
+                            No hay suficientes datos para generar sugerencias.
+                        </p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-xl-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 text-light mb-0">Promociones activas</h2>
+                        <i class="bi bi-tags fs-4 text-info" aria-hidden="true"></i>
+                    </div>
+
+                    @forelse ($promocionesActivas as $promocion)
+                        <div class="py-3 border-bottom border-secondary">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <p class="text-light fw-semibold mb-1">
+                                    {{ $promocion->nombre }}
+                                </p>
+
+                                <span class="badge bg-success">Activa</span>
+                            </div>
+
+                            <p class="text-body-secondary small mb-1">
+                                Descuento:
+                                {{ $promocion->tipo_descuento == 1
+                                    ? number_format($promocion->valor_descuento, 2) . '%'
+                                    : 'L ' . number_format($promocion->valor_descuento, 2) }}
+                            </p>
+
+                            <p class="text-body-secondary small mb-0">
+                                {{ $promocion->productos_asociados }} variantes asociadas
+                            </p>
+                        </div>
+                    @empty
+                        <p class="text-body-secondary mb-0">
+                            No hay promociones activas actualmente.
+                        </p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+        
+        
     </section>
     <p class="small text-body-secondary mb-4">Los ingresos totales, los ingresos del mes y las ventas del mes excluyen las ventas canceladas y reembolsadas.</p>
 
@@ -158,4 +297,98 @@
         <div><h2 id="espacio-titulo">Un espacio para cada tarea</h2><p>Desde el menú lateral puedes administrar videojuegos, productos, sus variantes y los catálogos de referencia.</p></div>
         <span class="admin-note-tag">Administración</span>
     </section>
+
+    @push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+            // Ventas por plataforma
+            const plataformas = @json($ventasPorPlataforma);
+
+            const graficaPlataformas = document.querySelector('#graficaVentasPlataforma');
+
+            if (graficaPlataformas && typeof ApexCharts !== 'undefined') {
+                new ApexCharts(graficaPlataformas, {
+                    series: [{
+                        name: 'Unidades vendidas',
+                        data: plataformas.map(item => Number(item.unidades_vendidas))
+                    }],
+                    chart: {
+                        type: 'bar',
+                        height: 320,
+                        background: 'transparent',
+                        toolbar: { show: false }
+                    },
+                    xaxis: {
+                        categories: plataformas.map(item => item.plataforma),
+                        labels: {
+                            style: { colors: '#adb5bd' }
+                        }
+                    },
+                    yaxis: {
+                        labels: {
+                            style: { colors: '#adb5bd' }
+                        }
+                    },
+                    plotOptions: {
+                        bar: {
+                            borderRadius: 5,
+                            columnWidth: '45%',
+                            distributed: true
+                        }
+                    },
+                    dataLabels: {
+                        enabled: true,
+                        style: { colors: ['#ffffff'] }
+                    },
+                    legend: { show: false },
+                    theme: { mode: 'dark' }
+                }).render();
+            }
+
+            // Videojuegos más vendidos
+            const videojuegos = @json($videojuegosMasVendidos);
+
+            const graficaVideojuegos = document.querySelector('#graficaVideojuegosVendidos');
+
+            if (graficaVideojuegos && typeof ApexCharts !== 'undefined') {
+                new ApexCharts(graficaVideojuegos, {
+                    series: [{
+                        name: 'Unidades vendidas',
+                        data: videojuegos.map(item => Number(item.unidades_vendidas))
+                    }],
+                    chart: {
+                        type: 'bar',
+                        height: 320,
+                        background: 'transparent',
+                        toolbar: { show: false }
+                    },
+                    plotOptions: {
+                        bar: {
+                            horizontal: true,
+                            borderRadius: 5,
+                            barHeight: '55%'
+                        }
+                    },
+                    xaxis: {
+                        categories: videojuegos.map(item => item.nombre),
+                        labels: {
+                            style: { colors: '#adb5bd' }
+                        }
+                    },
+                    yaxis: {
+                        labels: {
+                            style: { colors: '#adb5bd' }
+                        }
+                    },
+                    dataLabels: {
+                        enabled: true,
+                        style: { colors: ['#ffffff'] }
+                    },
+                    theme: { mode: 'dark' }
+                }).render();
+            }
+        });
+    </script>
+    @endpush
 @endsection
