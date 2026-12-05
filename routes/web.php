@@ -15,6 +15,7 @@ use App\Http\Controllers\ProductoDetalleController;
 use App\Http\Controllers\ProductosController;
 use App\Http\Controllers\ProductosVariantesController;
 use App\Http\Controllers\PromocionesController;
+use App\Http\Controllers\ReportesController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VideojuegosController;
@@ -99,7 +100,7 @@ Route::middleware('auth')->group(function () {
 
 
         Route::view('/ventas', 'admin.pendiente', ['titulo' => 'Inventario', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar y administrar las ventas de productos por sucursal.'])->name('ventas.index');
-        Route::view('/reportes', 'admin.pendiente', ['titulo' => 'Reportes', 'modulo' => 'Reportes', 'descripcion' => 'Desde aquí puedes consultar la actividad y los resultados de Gaming Store.'])->name('reportes.index');
+        Route::get('/reportes', [ReportesController::class, 'index'])->name('reportes.index');
     });
 
     Route::middleware('role:administrador,operador')->prefix('operador')->name('operador.')->group(function () {
