@@ -30,16 +30,16 @@ class Envios extends Model
 
     public function empresaEnvio()
     {
-        return $this->belongsTo(EmpresasEnvio::class, 'empresa_envio_id');
+        return $this->belongsTo(EmpresasEnvio::class, 'empresa_envio_id', 'id');
     }
 
     public function sucursal()
     {
-        return $this->belongsTo(Sucursal::class, 'sucursal_id');
+        return $this->belongsTo(Sucursal::class, 'sucursal_id', 'id');
     }
 
     public function venta()
     {
-        return $this->belongsTo(Venta::class, 'venta_id');
+        return $this->belongsTo(Venta::class, 'venta_id', 'id');
     }
 }

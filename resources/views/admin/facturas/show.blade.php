@@ -305,8 +305,10 @@
 
 {{-- FORMATO EXCLUSIVO DE IMPRESIÓN --}}
 <div id="factura-impresion">
-
+    
+    
     <div class="text-center mb-4">
+        <img class="main-logo" src="{{ asset('admin-assets/img/logo/logo.svg') }}" alt="Gaming Store">
         <h3 class="fw-bold">GAMING STORE HONDURAS</h3>
 
         <p>

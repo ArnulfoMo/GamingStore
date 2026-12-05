@@ -124,11 +124,9 @@ class EnviosController extends Controller
     /**
      * Display the specified resource.
      */
-   public function show(Envios $envios)
+   public function show($id)
     {
-        $envios->load(['empresaEnvio','sucursal','venta']);
-
-        $envio = $envios;
+        $envio = Envios::with(['empresaEnvio','sucursal.direccion','venta.usuario','venta.sucursal.direccion','venta.direccion',])->findOrFail($id);
 
         return view('admin.envios.show', compact('envio'));
     }
