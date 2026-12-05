@@ -3,6 +3,10 @@
 @section('titulo', 'Usuarios y roles')
 @section('page-title', 'Usuarios y roles')
 
+@section('page-actions')
+<a href="{{ route('admin.roles.index') }}" class="btn btn-primary"><i class="bi bi-person-badge me-1" aria-hidden="true"></i>Gestionar roles</a>
+@endsection
+
 @section('contenido')
 <div class="card border mb-4">
     <div class="card-body">
@@ -16,6 +20,7 @@
 
 <div class="card border">
     <div class="card-body">
+        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.usuarios.index'), 'placeholder' => 'Nombre, gamertag, correo o rol'])
         <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
             <h2 class="h5 mb-0">Cuentas registradas</h2>
             <span class="text-secondary">{{ $usuarios->total() }} usuarios</span>
@@ -29,7 +34,9 @@
                         @php
                             $rolActual = $usuario->roles->firstWhere('nombre', 'administrador')
                                 ?? $usuario->roles->firstWhere('nombre', 'operador')
-                                ?? $usuario->roles->firstWhere('nombre', 'cliente');
+                                ?? $usuario->roles->firstWhere('nombre', 'cajero')
+                                ?? $usuario->roles->firstWhere('nombre', 'cliente')
+                                ?? $usuario->roles->first();
                         @endphp
                         <tr>
                             <td>{{ $usuario->name }} @if ($usuario->is(auth()->user()))<span class="badge text-bg-secondary">Tú</span>@endif</td>

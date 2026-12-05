@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ProductoRequest;
 use App\Models\Productos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -9,8 +10,9 @@ use Illuminate\Support\Str;
 
 class ProductosController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $buscar = trim((string) $request->query('buscar', ''));
         $resumenVariantes = DB::table('producto_variantes')
             ->where('activo', 1)
             ->select('producto_id', DB::raw('MIN(sku) as sku'), DB::raw('MIN(precio) as precio'))
@@ -21,8 +23,15 @@ class ProductosController extends Controller
             ->leftJoinSub($resumenVariantes, 'resumen_variantes', 'resumen_variantes.producto_id', '=', 'p.id')
             ->whereNull('p.videojuego_id')
             ->select('p.*', 'c.nombre as categoria_nombre', 'resumen_variantes.sku', 'resumen_variantes.precio')
+            ->when($buscar !== '', function ($query) use ($buscar) {
+                $like = '%'.addcslashes($buscar, '%_\\').'%';
+                $query->where(function ($filtro) use ($like) {
+                    $filtro->where('p.nombre', 'like', $like)->orWhere('c.nombre', 'like', $like)
+                        ->orWhere('resumen_variantes.sku', 'like', $like);
+                });
+            })
             ->orderByDesc('p.id')
-            ->paginate(10);
+            ->paginate(10)->withQueryString();
 
         return view('admin.productos.index', compact('productos'));
     }
@@ -33,18 +42,9 @@ class ProductosController extends Controller
         return view('admin.productos.create', compact('categorias'));
     }
 
-    public function store(Request $request)
+    public function store(ProductoRequest $request)
     {
-        $datos = $request->validate([
-            'categoria_id' => 'required|exists:categorias,id',
-            'nombre' => 'required|string|max:180',
-            'descripcion' => 'nullable|string',
-            'imagen' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
-            'sku' => 'required|string|max:80|unique:producto_variantes,sku',
-            'codigo_barras' => 'nullable|string|max:100',
-            'precio' => 'required|numeric|min:0',
-            'activo' => 'required|integer|in:0,1',
-        ]);
+        $datos = $request->validated();
 
         $imagen = $request->file('imagen');
         $producto = Productos::create([
@@ -80,19 +80,10 @@ class ProductosController extends Controller
         return view('admin.productos.edit', compact('producto', 'categorias', 'variante'));
     }
 
-    public function update(Request $request, Productos $producto)
+    public function update(ProductoRequest $request, Productos $producto)
     {
         $variante = DB::table('producto_variantes')->where('producto_id', $producto->id)->orderBy('id')->first();
-        $datos = $request->validate([
-            'categoria_id' => 'required|exists:categorias,id',
-            'nombre' => 'required|string|max:180',
-            'descripcion' => 'nullable|string',
-            'imagen' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
-            'sku' => 'required|string|max:80|unique:producto_variantes,sku,'.($variante->id ?? 'NULL'),
-            'codigo_barras' => 'nullable|string|max:100',
-            'precio' => 'required|numeric|min:0',
-            'activo' => 'required|integer|in:0,1',
-        ]);
+        $datos = $request->validated();
 
         $imagen = $request->file('imagen');
         $producto->update([

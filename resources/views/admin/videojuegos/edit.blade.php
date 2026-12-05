@@ -3,6 +3,12 @@
 @section('page-title', 'Editar videojuego')
 @section('contenido')
 <div class="card border"><div class="card-body">
+@if(!$tieneVarianteActiva)
+<div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-3" role="alert">
+    <div><strong>Este videojuego todavía no aparece en la tienda.</strong><br>Para publicarlo, agrega al menos una variante activa con plataforma, formato y precio.</div>
+    @if($productoVinculado)<a class="btn btn-primary" href="{{ route('admin.variantes.create', ['producto_id' => $productoVinculado->id]) }}">Crear variante y precio</a>@else<span>Guarda los cambios para crear el producto asociado y después agregar su variante.</span>@endif
+</div>
+@endif
 <form method="POST" action="{{ route('admin.videojuegos.update', $videojuego->id) }}" enctype="multipart/form-data">@csrf @method('PUT')
 <div class="row g-3">
 <div class="col-md-6"><label class="form-label" for="nombre">Nombre</label><input id="nombre" name="nombre" maxlength="180" required class="form-control" value="{{ old('nombre',$videojuego->nombre) }}">@error('nombre')<div class="text-danger">{{ $message }}</div>@enderror</div>

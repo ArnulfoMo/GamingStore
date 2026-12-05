@@ -8,6 +8,7 @@
 @endsection
 
 @section('contenido')
+@include('admin.partials.filtro-busqueda', ['accion' => route('admin.plataformas.index'), 'placeholder' => 'Nombre o descripción'])
 <div id="catalogo-status" class="alert d-none" role="status" aria-live="polite"></div>
 <div class="card">
     <div class="card-body">

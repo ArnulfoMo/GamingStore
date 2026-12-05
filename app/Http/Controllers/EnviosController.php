@@ -27,8 +27,7 @@ class EnviosController extends Controller
             $buscar = $request->buscar;
 
             $query->where(function ($q) use ($buscar) {
-                $q->where('numero_seguimiento', 'like', "%{$buscar}%")
-                  ->orWhere('venta_id', $buscar);
+                $q->where('numero_seguimiento', 'like', "%{$buscar}%");
             });
         }
         if ($request->filled('empresa_envio_id')) {

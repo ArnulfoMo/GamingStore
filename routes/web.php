@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClasificacionEsrbController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DesarrolladorController;
 use App\Http\Controllers\DireccionController;
 use App\Http\Controllers\EdicionesController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\ProductoDetalleController;
 use App\Http\Controllers\ProductosController;
 use App\Http\Controllers\ProductosVariantesController;
 use App\Http\Controllers\PromocionesController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VideojuegosController;
 use App\Http\Controllers\EnviosController;
@@ -41,11 +43,12 @@ Route::middleware('auth')->group(function () {
     Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'principal'])->name('direcciones.principal');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::view('/', 'admin.index')->name('index');
+        Route::get('/', [DashboardController::class, 'index'])->name('index');
         Route::resource('usuarios', UsuarioController::class)
             ->only(['index', 'update'])
             ->parameters(['usuarios' => 'usuario']);
         Route::patch('/usuarios/{usuario}/estado', [UsuarioController::class, 'updateStatus'])->name('usuarios.estado');
+        Route::resource('roles', RoleController::class)->parameters(['roles' => 'role']);
         Route::resource('categorias', CategoriaController::class)->parameters(['categorias' => 'categoria']);
         Route::resource('plataformas', PlataformaController::class)->parameters(['plataformas' => 'plataforma']);
         Route::resource('generos', GeneroController::class)->parameters(['generos' => 'genero']);
@@ -56,7 +59,9 @@ Route::middleware('auth')->group(function () {
         Route::resource('productos', ProductosController::class)->except(['show']);
         Route::resource('ediciones', EdicionesController::class)->except(['show']);
         Route::resource('variantes', ProductosVariantesController::class)->parameters(['variantes' => 'variante'])->except(['show']);
-        Route::resource('promociones', PromocionesController::class)->except(['show']);
+        Route::resource('promociones', PromocionesController::class)
+            ->parameters(['promociones' => 'promocion'])
+            ->except(['show']);
 
 
         //envios
@@ -83,9 +88,7 @@ Route::middleware('auth')->group(function () {
 
 
 
-        Route::view('/inventario', 'admin.pendiente', ['titulo' => 'Inventario', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar y administrar las existencias de productos por sucursal.'])->name('inventario.index');
         Route::view('/ventas', 'admin.pendiente', ['titulo' => 'Inventario', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar y administrar las ventas de productos por sucursal.'])->name('ventas.index');
-        Route::view('/claves-digitales', 'admin.pendiente', ['titulo' => 'Claves digitales', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar las licencias y claves digitales de la tienda.'])->name('claves-digitales.index');
         Route::view('/reportes', 'admin.pendiente', ['titulo' => 'Reportes', 'modulo' => 'Reportes', 'descripcion' => 'Desde aquí puedes consultar la actividad y los resultados de Gaming Store.'])->name('reportes.index');
     });
 

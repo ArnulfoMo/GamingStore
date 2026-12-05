@@ -14,7 +14,13 @@ class CategoriaController extends Controller
      */
     public function index(Request $request)
     {
-        $categorias = Categoria::orderBy('id', 'desc')->paginate(10);
+        $buscar = trim((string) $request->query('buscar', ''));
+        $categorias = Categoria::when($buscar !== '', function ($query) use ($buscar) {
+            $like = '%'.addcslashes($buscar, '%_\\').'%';
+            $query->where(function ($filtro) use ($buscar, $like) {
+                $filtro->where('nombre', 'like', $like)->orWhere('descripcion', 'like', $like);
+            });
+        })->orderBy('id', 'desc')->paginate(10)->withQueryString();
 
         if ($request->ajax()) {
             return view('admin.categorias.partials.tabla', compact('categorias'));

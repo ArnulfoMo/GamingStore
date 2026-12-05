@@ -13,6 +13,7 @@
     @endif
 
     <div class="card border"><div class="card-body">
+        @include('admin.partials.filtro-busqueda', ['accion' => route('admin.promociones.index'), 'placeholder' => 'Promoción, producto o SKU'])
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h2 class="h5 mb-1">Ofertas registradas</h2>
@@ -35,9 +36,9 @@
                             <td>{{ $promocion->variantes_count }}</td>
                             <td><span class="badge {{ $promocion->activo ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $promocion->activo ? 'Activa' : 'Inactiva' }}</span></td>
                             <td class="text-end text-nowrap">
-                                <a href="{{ route('admin.promociones.edit', $promocion) }}" class="btn btn-sm btn-outline-primary">Editar</a>
+                                <a href="{{ route('admin.promociones.edit', ['promocion' => $promocion->id]) }}" class="btn btn-sm btn-outline-primary">Editar</a>
                                 @if ($promocion->activo)
-                                    <form method="POST" action="{{ route('admin.promociones.destroy', $promocion) }}" class="d-inline" onsubmit="return confirm('¿Desactivar esta promoción?')">
+                                    <form method="POST" action="{{ route('admin.promociones.destroy', ['promocion' => $promocion->id]) }}" class="d-inline" onsubmit="return confirm('¿Desactivar esta promoción?')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Desactivar</button>
