@@ -24,7 +24,7 @@ class InventarioController extends Controller
         $soloAlertas = $request->boolean('alertas');
         $like = '%'.addcslashes($buscar, '%_\\').'%';
 
-        $inventario = Inventario::with(['sucursal', 'estanteria', 'productoVariante.producto'])
+        $inventario = Inventario::with(['sucursal.tienda', 'estanteria', 'productoVariante.producto'])
             ->when($buscar !== '', function ($q) use ($like) {
                 $q->whereHas('productoVariante', function ($v) use ($like) {
                     $v->where('sku', 'like', $like)

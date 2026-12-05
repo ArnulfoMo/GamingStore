@@ -25,4 +25,11 @@
             <button type="submit" class="btn btn-outline-danger btn-sm">Cancelar</button>
         </form>
     @endif
+
+        @if ($esAdmin && (int) $compra->estado === Compra::RECIBIDA)
+        <form action="{{ route('admin.compras.devolver', $compra) }}" method="POST" onsubmit="return confirm('¿Devolver esta compra al proveedor? Se descontarán las existencias.')">
+            @csrf
+            <button type="submit" class="btn btn-outline-danger btn-sm">Devolver</button>
+        </form>
+    @endif
 </div>
