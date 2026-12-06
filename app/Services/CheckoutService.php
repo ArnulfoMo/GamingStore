@@ -14,6 +14,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use App\Services\FacturacionService;
 
 class CheckoutService
 {
@@ -33,6 +34,7 @@ class CheckoutService
         private InventarioService $inventario,
         private ClaveDigitalService $claves,
         private PrecioPromocionalService $precios,
+        private FacturacionService $facturacion
     ) {
     }
 
@@ -262,6 +264,14 @@ class CheckoutService
                     $carrito->update(['estado' => 2]);
                 } else {
                     $carrito->update(['estado' => 1]);
+                }
+            }
+
+            if (!$rechazado && $resultado['estado'] === Pago::APROBADO) {
+                try {
+                    $this->facturacion->generar($venta);
+                } catch (DomainException $e) {
+                    throw $e;
                 }
             }
 

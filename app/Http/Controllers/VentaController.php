@@ -10,6 +10,7 @@ use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Services\FacturacionService;
 
 class VentaController extends Controller
 {
@@ -45,14 +46,14 @@ class VentaController extends Controller
         return view('admin.ventas.show', compact('venta'));
     }
 
-    public function updateEstado(Request $request, Venta $venta, InventarioService $inventario, ClaveDigitalService $claves)
+    public function updateEstado(Request $request, Venta $venta, InventarioService $inventario, ClaveDigitalService $claves, FacturacionService $facturacion)
     {
         $nuevo = (int) $request->validate([
             'estado' => ['required', Rule::in(array_keys(Venta::ESTADOS))],
         ])['estado'];
 
         try {
-            DB::transaction(function () use ($venta, $nuevo, $inventario, $claves) {
+            DB::transaction(function () use ($venta, $nuevo, $inventario, $claves, $facturacion) {
                 $venta = Venta::whereKey($venta->id)->lockForUpdate()->firstOrFail();
 
                 if (! in_array($nuevo, $venta->transicionesPermitidas(), true)) {
@@ -71,12 +72,24 @@ class VentaController extends Controller
                 }
 
                 $venta->update(['estado' => $nuevo]);
+                
+                if ($nuevo === 2) {
+                    try {
+                        $facturacion->generar($venta);
+                    } catch (DomainException $e) {
+                        return back()->withErrors([
+                            'factura' => $e->getMessage()
+                        ]);
+                    }
+                }
             });
         } catch (DomainException $e) {
             return back()->withErrors(['estado' => $e->getMessage()]);
         }
 
         return back()->with('status', 'Estado de la venta actualizado correctamente.');
+
+
     }
 
     private function devolverExistencias(Venta $venta, InventarioService $inventario, ClaveDigitalService $claves): void

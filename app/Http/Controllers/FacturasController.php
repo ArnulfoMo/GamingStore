@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Facturas;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class FacturasController extends Controller
 {
@@ -114,9 +115,16 @@ class FacturasController extends Controller
      */
     public function clienteFacturas()
     {
+        $usuarioId = auth()->id();
+
+        $empleadoIds = DB::table('empleados')
+            ->where('user_id', $usuarioId)
+            ->select('id');
+
         $facturas = Facturas::with('venta')
-            ->whereHas('venta', function ($query) {
-                $query->where('usuario_id', auth()->id());
+            ->whereHas('venta', function ($query) use ($usuarioId, $empleadoIds) {
+                $query->where('usuario_id', $usuarioId)
+                    ->orWhereIn('empleado_id', $empleadoIds);
             })
             ->orderByDesc('fecha_emision')
             ->paginate(10);
@@ -126,13 +134,20 @@ class FacturasController extends Controller
 
     public function verClienteFactura($id)
     {
+        $usuarioId = auth()->id();
+
+        $empleadoIds = DB::table('empleados')
+            ->where('user_id', $usuarioId)
+            ->select('id');
+
         $factura = Facturas::with([
             'venta.detalles',
             'venta.sucursal.direccion',
             'rangoFacturacion'
         ])
-        ->whereHas('venta', function ($query) {
-            $query->where('usuario_id', auth()->id());
+        ->whereHas('venta', function ($query) use ($usuarioId, $empleadoIds) {
+            $query->where('usuario_id', $usuarioId)
+                ->orWhereIn('empleado_id', $empleadoIds);
         })
         ->findOrFail($id);
 
