@@ -83,15 +83,34 @@
                     </div>
 
                     <div class="mt-3">
-                        <label for="sucursal_id" class="form-label">Sucursal</label>
+                    <label for="sucursal_id" class="form-label">Sucursal</label>
+                    @if ($sucursales->isEmpty())
+                        <div class="alert alert-warning mb-0">
+                            <strong>No hay una sucursal que tenga todos tus productos a la vez.</strong>
+                            <p class="mt-2 mb-1">Disponibilidad por producto:</p>
+                            <ul class="mb-2">
+                                @foreach ($disponibilidad as $d)
+                                    <li>
+                                        <strong>{{ $d['nombre'] }}</strong> (x{{ $d['cantidad'] }}):
+                                        @if ($d['sucursales']->isEmpty())
+                                            {{ $d['digital'] ? 'sin claves disponibles' : 'sin existencias suficientes' }} en ninguna sucursal.
+                                        @else
+                                            {{ $d['sucursales']->implode(', ') }}.
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                            <a href="{{ route('carrito.index') }}" class="alert-link">Ir al carrito</a>
+                        </div>
+                    @else
                         <select class="form-select" id="sucursal_id" name="sucursal_id">
                             @foreach ($sucursales as $s)
                                 <option value="{{ $s->id }}">{{ $s->nombre }}</option>
                             @endforeach
                         </select>
-                        <div class="form-text">Se verifica la disponibilidad en esta sucursal. En retiro, aquí recoges tu pedido.</div>
-                    </div>
-                </div></div>
+                        <div class="form-text">Solo se muestran las sucursales con existencias de todos tus productos. En retiro, aquí recoges tu pedido.</div>
+                    @endif
+                </div>
 
                 {{-- Pago --}}
                 <div class="card"><div class="card-body">
@@ -137,7 +156,7 @@
                     <div class="d-flex justify-content-between"><span>Envío</span><span id="t-envio"></span></div>
                     <hr>
                     <div class="d-flex justify-content-between fs-5"><strong>Total</strong><strong id="t-total"></strong></div>
-                    <button type="submit" id="btn-confirmar" class="btn btn-brand w-100 mt-3">Confirmar compra</button>
+                    <button type="submit" id="btn-confirmar" class="btn btn-brand w-100 mt-3" @disabled($sucursales->isEmpty())>Confirmar compra</button>
                     <a href="{{ route('carrito.index') }}" class="btn btn-outline-secondary w-100 mt-2">Volver al carrito</a>
                 </div></div>
             </aside>

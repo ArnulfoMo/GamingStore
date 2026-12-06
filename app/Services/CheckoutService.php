@@ -8,9 +8,11 @@ use App\Models\MetodoPago;
 use App\Models\Pago;
 use App\Models\Productos;
 use App\Models\Venta;
+use App\Models\Sucursal;
 use DomainException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class CheckoutService
@@ -49,15 +51,20 @@ class CheckoutService
 
     public function lineas(Carrito $carrito): Collection
     {
-        $detalles = $carrito->detalles()->with('variante')->get();
-        $variantes = $detalles->pluck('variante')->filter();
+        $detallesActivos = $this->detallesActivos($carrito);
+
+        if ($detallesActivos->isEmpty()) {
+            return collect();
+        }
+
+        $variantes = $detallesActivos->pluck('variante')->filter();
         $ids = $variantes->pluck('id')->all();
 
         $nombres = Productos::whereIn('id', $variantes->pluck('producto_id'))->pluck('nombre', 'id');
         $precios = $this->precios->paraVariantes($ids);
         $preventas = $this->preventas($ids);
 
-        return $detalles->map(function ($d) use ($nombres, $precios, $preventas) {
+        return $detallesActivos->map(function ($d) use ($nombres, $precios, $preventas) {
             $v = $d->variante;
             $original = (float) $v->precio;
             $precio = (float) ($precios[$v->id]['precio'] ?? $original);
@@ -97,6 +104,43 @@ class CheckoutService
         ];
     }
 
+    public function sucursalesDisponibles(Collection $lineas): Collection
+    {
+        $requeridas = $lineas->reject(fn ($l) => $l['preventa']);
+
+        return Sucursal::where('activo', 1)
+            ->orderBy('nombre')
+            ->get(['id', 'nombre'])
+            ->filter(fn ($sucursal) => $requeridas->every(
+                fn ($l) => $this->existenciasEn($l, $sucursal->id) >= $l['cantidad']
+            ))
+            ->values();
+    }
+
+    public function disponibilidadPorProducto(Collection $lineas): Collection
+    {
+        $sucursales = Sucursal::where('activo', 1)->orderBy('nombre')->get(['id', 'nombre']);
+
+        return $lineas->reject(fn ($l) => $l['preventa'])
+            ->map(fn ($l) => [
+                'nombre' => $l['nombre'],
+                'cantidad' => $l['cantidad'],
+                'digital' => $l['digital'],
+                'sucursales' => $sucursales
+                    ->filter(fn ($s) => $this->existenciasEn($l, $s->id) >= $l['cantidad'])
+                    ->pluck('nombre')
+                    ->values(),
+            ])
+            ->values();
+    }
+
+    private function existenciasEn(array $linea, int $sucursalId): int
+    {
+        return (int) ($linea['digital']
+            ? $this->claves->disponibles($linea['variante']->id, $sucursalId)
+            : $this->inventario->disponible($sucursalId, $linea['variante']->id));
+    }
+
     public function procesar(int $usuarioId, array $datos, string $tipoMetodo): array
     {
         return DB::transaction(function () use ($usuarioId, $datos, $tipoMetodo) {
@@ -106,13 +150,15 @@ class CheckoutService
                 throw new DomainException('Tu carrito ya fue procesado o está vacío. Revisa Mis pedidos.');
             }
 
+            $todosDetalles = $carrito->detalles()->with('variante')->get();
+            $activosIds = $this->idsVariantesActivas($todosDetalles->pluck('producto_variante_id'));
+            $detallesActivos = $todosDetalles->filter(fn ($d) => in_array((int) $d->producto_variante_id, $activosIds, true))->values();
+            $detallesDesactivados = $todosDetalles->reject(fn ($d) => in_array((int) $d->producto_variante_id, $activosIds, true))->values();
+
             $lineas = $this->lineas($carrito);
 
             if ($lineas->isEmpty()) {
-                throw new DomainException('Tu carrito está vacío.');
-            }
-            if ($lineas->contains('activo', false)) {
-                throw new DomainException('Un producto de tu carrito ya no está disponible. Revisa tu carrito.');
+                throw new DomainException('No tienes productos activos y disponibles para pagar.');
             }
 
             $hayFisico = $lineas->contains('digital', false);
@@ -208,11 +254,55 @@ class CheckoutService
             }
 
             if (! $rechazado) {
-                $carrito->update(['estado' => 2]);
+                if ($detallesActivos->isNotEmpty()) {
+                    $carrito->detalles()->whereIn('id', $detallesActivos->pluck('id'))->delete();
+                }
+
+                if ($detallesDesactivados->isEmpty()) {
+                    $carrito->update(['estado' => 2]);
+                } else {
+                    $carrito->update(['estado' => 1]);
+                }
             }
 
             return ['venta' => $venta, 'pago' => $pago, 'rechazado' => $rechazado];
         });
+    }
+
+    private function detallesActivos(Carrito $carrito): Collection
+    {
+        $detalles = $carrito->detalles()->with('variante')->get();
+        $activosIds = $this->idsVariantesActivas($detalles->pluck('producto_variante_id'));
+
+        return $detalles->filter(fn ($d) => in_array((int) $d->producto_variante_id, $activosIds, true))->values();
+    }
+
+    private function idsVariantesActivas(Collection $varianteIds): array
+    {
+        $ids = $varianteIds->filter()->unique()->values();
+
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        $query = DB::table('producto_variantes as pv')
+            ->join('productos as p', 'p.id', '=', 'pv.producto_id')
+            ->whereIn('pv.id', $ids)
+            ->where('pv.activo', 1)
+            ->where('p.activo', 1);
+
+        if (Schema::hasTable('videojuegos')) {
+            $columnasVj = Schema::getColumnListing('videojuegos');
+            if (in_array('activo', $columnasVj, true)) {
+                $query->leftJoin('videojuegos as vj', 'vj.id', '=', 'p.videojuego_id')
+                    ->where(function ($q) {
+                        $q->whereNull('p.videojuego_id')
+                            ->orWhere('vj.activo', 1);
+                    });
+            }
+        }
+
+        return $query->pluck('pv.id')->map(fn ($id) => (int) $id)->all();
     }
 
     private function simularPago(string $tipo, array $datos): array
