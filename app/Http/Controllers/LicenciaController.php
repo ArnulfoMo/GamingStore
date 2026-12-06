@@ -18,8 +18,9 @@ class LicenciaController extends Controller
         $instrucciones = $licencias->mapWithKeys(fn ($licencia) => [
             $licencia->id => $this->instrucciones($licencia->productoVariante->plataforma->nombre ?? null),
         ]);
+        $fisicos = $servicio->juegosFisicosDeUsuario(auth()->id());
 
-        return view('cliente.licencias.index', compact('licencias', 'instrucciones'));
+        return view('cliente.licencias.index', compact('licencias', 'instrucciones', 'fisicos'));
     }
 
     public function revelar(int $clave, ClaveDigitalService $servicio)

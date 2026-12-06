@@ -76,6 +76,24 @@
             </div>
         @endforelse
     </div>
+    @if ($fisicos->isNotEmpty())
+    <h2 class="h5 mt-5 mb-3">Mis juegos físicos</h2>
+    <div class="row g-3">
+        @foreach ($fisicos as $d)
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100"><div class="card-body">
+                    <h3 class="h6 mb-1">{{ $d->nombre_producto }}</h3>
+                    <p class="small text-muted mb-2">
+                        {{ $d->cantidad }} {{ $d->cantidad == 1 ? 'unidad' : 'unidades' }}
+                        · Pedido {{ $d->venta->numero_orden }}
+                        · {{ $d->venta->fecha->format('d/m/Y') }}
+                    </p>
+                    <a href="{{ route('pedidos.show', $d->venta_id) }}" class="small">Ver pedido</a>
+                </div></div>
+            </div>
+        @endforeach
+    </div>
+@endif
 </div>
 @endsection
 
