@@ -8,6 +8,7 @@ use App\Models\DetalleCompra;
 use App\Models\Estanteria;
 use App\Models\Inventario;
 use App\Models\Sucursal;
+use App\Services\InventarioService;
 use Illuminate\Http\Request;
 use App\Support\AlcanceSucursal;
 
@@ -18,6 +19,10 @@ class InventarioController extends Controller
      */
     public function index(Request $request)
     {
+        // Toda variante activa debe tener su fila (stock 0 si no hay nada),
+        // así la ficha del cliente siempre muestra "Agotado" o "En stock".
+        app(InventarioService::class)->completarVariantesSinInventario();
+
         $buscar = trim((string) $request->query('q'));
         $alcance = AlcanceSucursal::de($request->user());
         $sucursalId = $alcance ?? $request->integer('sucursal_id');   

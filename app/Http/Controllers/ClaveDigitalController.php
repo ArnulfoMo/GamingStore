@@ -136,7 +136,10 @@ class ClaveDigitalController extends Controller
 
             return ['success', 'Clave habilitada nuevamente para la venta.'];
         });
-
+        if ($clave->sucursal_id) {
+        app(\App\Services\ClaveDigitalService::class)
+        ->sincronizarInventario($clave->producto_variante_id, $clave->sucursal_id);
+}
         return back()->with($resultado[0], $resultado[1]);
     }
 
