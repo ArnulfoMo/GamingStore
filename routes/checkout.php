@@ -6,6 +6,7 @@ use App\Http\Controllers\ListaDeseoController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
 
 Route::prefix('carrito')->name('carrito.')->group(function () {
     Route::get('/', [CarritoController::class, 'index'])->name('index');
@@ -37,4 +38,13 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/ventas', [VentaController::class, 'index'])->name('ventas.index');
     Route::get('/ventas/{venta}', [VentaController::class, 'show'])->whereNumber('venta')->name('ventas.show');
     Route::patch('/ventas/{venta}/estado', [VentaController::class, 'updateEstado'])->whereNumber('venta')->name('ventas.estado');
+});
+
+View::composer('layouts.cliente', function ($vista) {
+    $vista->getFactory()->startPush(
+        'scripts',
+        view('cliente.partials.carrito-flotante', [
+            'cantidadCarrito' => $vista->getData()['cantidadCarrito'] ?? 0,
+        ])->render()
+    );
 });

@@ -108,8 +108,8 @@ function pintarOfertas(analitica) {
     box.innerHTML = `Tienes <strong>${n}</strong> ${n === 1 ? 'producto en oferta' : 'productos en oferta'} con un ahorro potencial de <strong>${dinero(ahorro)}</strong>.`;
 }
 
-function renderPrecio(it) {
-    if (it.en_promocion) {
+function renderPrecio(it, estaDesactivado) {
+    if (it.en_promocion && !estaDesactivado) {
         const venceTexto = it.vence ? `<div class="small text-muted">Vence ${formatearFecha(it.vence)}</div>` : '';
         const promoNombre = it.promocion ? `<div class="small text-success">${esc(it.promocion)}</div>` : '';
         const ahorroBadge = it.ahorro > 0 ? `<span class="badge text-bg-success ms-1">Ahorras ${dinero(it.ahorro)}</span>` : '';
@@ -123,7 +123,7 @@ function renderPrecio(it) {
             </div>`;
     }
 
-    return `<p class="fs-5 fw-semibold mb-4">${dinero(it.precio)}</p>`;
+    return `<p class="fs-5 fw-semibold mb-4 ${estaDesactivado ? 'text-secondary' : ''}">${dinero(it.precio)}</p>`;
 }
 
 function pintar(datos) {
@@ -131,21 +131,25 @@ function pintar(datos) {
     lista.innerHTML = '';
 
     datos.items.forEach(it => {
+        const estaDesactivado = Boolean(it.desactivado);
+        const puedeMover = Boolean(it.disponible) && !estaDesactivado;
+
         const col = document.createElement('div');
         col.className = 'col-md-6 col-lg-4';
         col.innerHTML = `
-            <div class="card h-100">
+            <div class="card h-100 ${estaDesactivado ? 'border border-danger border-start border-3' : ''}" style="${estaDesactivado ? 'background-color: rgba(220, 53, 69, 0.08);' : ''}">
                 <div class="card-body p-4 d-flex flex-column">
                     <div class="mb-3">
                         <span class="badge ${it.formato === 'Digital' ? 'text-bg-info' : 'text-bg-secondary'} mb-2">${esc(it.formato)}</span>
-                        ${it.en_promocion ? '<span class="badge text-bg-success mb-2 ms-1">Oferta</span>' : ''}
-                        ${it.disponible ? '' : '<span class="badge text-bg-warning mb-2 ms-1">No disponible</span>'}
-                        <h2 class="h5 mb-1 text-break">${esc(it.nombre)}</h2>
+                        ${it.en_promocion && !estaDesactivado ? '<span class="badge text-bg-success mb-2 ms-1">Oferta</span>' : ''}
+                        ${!it.disponible ? '<span class="badge bg-danger-subtle text-danger border border-danger-subtle mb-2 ms-1">No disponible</span>' : ''}
+                        <h2 class="h5 mb-1 text-break ${estaDesactivado ? 'text-decoration-line-through text-secondary' : ''}">${esc(it.nombre)}</h2>
                         <p class="text-muted small mb-0">${esc(it.variante ?? '')} <span class="ms-1">SKU: ${esc(it.sku)}</span></p>
+                        ${it.mensaje_estado ? `<div class="small ${estaDesactivado ? 'text-danger fw-semibold' : 'text-warning'} mt-2">${esc(it.mensaje_estado)}</div>` : ''}
                     </div>
-                    ${renderPrecio(it)}
+                    ${renderPrecio(it, estaDesactivado)}
                     <div class="mt-auto d-flex flex-wrap gap-2">
-                        <button type="button" class="btn btn-brand btn-sm" data-accion="mover" data-id="${it.id}" ${it.disponible ? '' : 'disabled'}>
+                        <button type="button" class="btn btn-brand btn-sm" data-accion="mover" data-id="${it.id}" data-desactivado="${estaDesactivado ? '1' : '0'}" ${puedeMover ? '' : 'disabled aria-disabled="true"'}>
                             <i class="fas fa-cart-plus me-1" aria-hidden="true"></i>Mover al carrito
                         </button>
                         <button type="button" class="btn btn-outline-danger btn-sm" data-accion="quitar" data-id="${it.id}">
@@ -168,13 +172,17 @@ function pintar(datos) {
 
 document.getElementById('lista').addEventListener('click', async (e) => {
     const btn = e.target.closest('button[data-accion]');
-    if (!btn) return;
+    if (!btn || btn.disabled) return;
     const id = btn.dataset.id;
     try {
         if (btn.dataset.accion === 'quitar') {
             pintar(await api(`${URL_ITEMS}/${id}`, 'DELETE'));
             mensaje('');
         } else if (btn.dataset.accion === 'mover') {
+            if (btn.dataset.desactivado === '1') {
+                mensaje('Este artículo está desactivado y no se puede mover al carrito.');
+                return;
+            }
             const datos = await api(`${URL_ITEMS}/${id}/carrito`, 'POST');
             pintar(datos);
             document.querySelectorAll('.js-cart-count').forEach(b => {

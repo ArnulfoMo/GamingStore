@@ -73,7 +73,7 @@
         <div class="card-header py-3 d-flex justify-content-between align-items-center">
             <h6 class="m-0 fw-bold text-primary">
                 <i class="bi bi-receipt-cutoff me-2"></i>
-                Registro de facturación
+                Historial fiscal
             </h6>
 
             <span class="text-muted small">

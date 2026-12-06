@@ -67,37 +67,12 @@
             </section>
         @endif
 
-        <section class="catalog-area" id="catalogo">
+        <section class="catalog-area">
             <div class="catalog-heading">
                 <div><span class="gaming-kicker">Encuentra tu siguiente juego</span><h2>Videojuegos y productos</h2></div>
-                <span class="catalog-subtitle">Catálogo de GamingStore</span>
+                <a class="btn btn-brand" href="{{ route('tienda.catalogo') }}">Ver catálogo completo <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
-
-            <form class="catalog-filters" id="catalogFilters" action="{{ route('inicio') }}" method="GET">
-                <input type="hidden" name="plataforma" value="{{ $plataforma }}">
-                <label>Género
-                    <select name="genero"><option value="">Todos</option>@foreach($generos as $genero)<option value="{{ $genero->id }}" @selected((string)$generoSeleccionado === (string)$genero->id)>{{ $genero->nombre }}</option>@endforeach</select>
-                </label>
-                <label>Formato
-                    <select name="formato"><option value="">Todos</option><option value="1" @selected($formato==='1')>Físico</option><option value="2" @selected($formato==='2')>Digital</option></select>
-                </label>
-                <label>ESRB
-                    <select name="esrb"><option value="">Todas</option>@foreach($clasificaciones as $clasificacion)<option value="{{ $clasificacion->codigo }}" @selected($esrb===$clasificacion->codigo)>{{ $clasificacion->codigo }}</option>@endforeach</select>
-                </label>
-                <label class="filter-check"><input type="checkbox" name="ofertas" value="1" @checked($soloOfertas)> Ofertas</label>
-                <label class="filter-check"><input type="checkbox" name="nuevos" value="1" @checked($soloNuevos)> Novedades</label>
-                <input type="hidden" id="catalogQuery" name="q" value="{{ $busqueda }}">
-                <button class="btn btn-brand" type="submit">Aplicar filtros</button>
-                <a class="filter-reset" href="{{ route('inicio') }}">Limpiar</a>
-            </form>
-
-            <div id="catalogResults"
-                 data-api-url="{{ route('api.catalogo.index') }}"
-                 data-game-base="{{ url('/juegos') }}"
-                 data-product-base="{{ url('/productos') }}"
-                 aria-live="polite">
-                @include('cliente.partials.catalog-results')
-            </div>
+            @include('cliente.partials.catalog-results', ['productos' => $productos->getCollection()->take(6), 'ocultarPaginacion' => true])
         </section>
     </div>
 </div>

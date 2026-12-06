@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\DB;
 use App\Services\PrecioPromocionalService;
+use App\Services\InventarioService;
 
 class ProductoDetalleController extends Controller
 {
@@ -31,7 +32,10 @@ class ProductoDetalleController extends Controller
 
         abort_if($variantes->isEmpty(), 404);
         $precios = $preciosPromocionales->paraVariantes($variantes);
-        $variantes->each(function ($item) use ($precios) {
+        $stocks = app(InventarioService::class)->stocksPorVariante($variantes->pluck('id'));
+        $variantes->each(function ($item) use ($precios, $stocks) {
+            $item->stock = (int) $stocks->get($item->id, 0);
+            $item->disponible = $item->stock > 0;
             $precio = $precios[$item->id];
             $item->precio_original = $precio['precio_original'];
             $item->precio = $precio['precio'];

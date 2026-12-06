@@ -36,6 +36,16 @@ body { color: #e9ecf5; font-size: 14px; -webkit-font-smoothing: antialiased; }
 .profile-dtl .small { color: #a4abc1 !important; font-size: 11px; }
 .profile-dtl h2 { margin: 2px 0 0; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .admin-menu-label { padding: 0 26px 12px; color: #8991aa; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+.admin-module-search { display: flex; align-items: center; gap: 9px; margin: 0 18px 20px; padding: 0 11px; min-height: 40px; border: 1px solid #363c55; border-radius: 8px; background: #121420; color: #8991aa; }
+.admin-module-search:focus-within { border-color: #9369e7; box-shadow: 0 0 0 3px #9369e726; }
+.admin-module-search > .bi { flex-shrink: 0; font-size: 14px; }
+.admin-module-search input { width: 100%; min-width: 0; padding: 10px 0; border: 0; outline: none; background: transparent; color: #e9ecf5; font: inherit; font-size: 13px; }
+.admin-module-search input::placeholder { color: #8991aa; opacity: 1; }
+.admin-module-empty { margin: 0; padding: 0 26px 24px; color: #a4abc1; font-size: 12px; }
+#sidebar #menu1 > li[hidden], #adminModuleEmpty[hidden] { display: none; }
+@media (min-width: 992px) {
+    #sidebar.active .admin-module-search { display: none; }
+}
 .sidebar-nav .metismenu { padding: 0 12px 24px; }
 #sidebar .comment-scrollbar { height: auto; overflow: visible; }
 .sidebar-nav .metismenu > li { margin: 3px 0; }
@@ -122,6 +132,7 @@ body { color: #e9ecf5; font-size: 14px; -webkit-font-smoothing: antialiased; }
 .admin-dashboard-kpis .card-body { padding: 20px; }
 .admin-dashboard-kpis .h4 { font-size: 1.5rem; line-height: 1.2; }
 .form-control, .form-select { background-color: #121420; border-color: #363c55; color: #e9ecf5; border-radius: 8px; }
+#requisitos_tecnicos { height: auto; min-height: 260px; line-height: 1.6; resize: vertical; }
 .form-control:focus, .form-select:focus { background-color: #171a28; border-color: #9369e7; color: #fff; box-shadow: 0 0 0 3px #9369e726; }
 .table { --bs-table-bg: #191d2c; --bs-table-color: #d9ddec; --bs-table-border-color: #2b3045; --bs-table-hover-bg: #24293c; --bs-table-hover-color: #fff; }
 .mini-navbar .left-sidebar-pro, #sidebar.active { width: var(--gaming-sidebar-mini-width); min-width: var(--gaming-sidebar-mini-width); max-width: var(--gaming-sidebar-mini-width); }

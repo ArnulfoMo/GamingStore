@@ -83,15 +83,34 @@
                     </div>
 
                     <div class="mt-3">
-                        <label for="sucursal_id" class="form-label">Sucursal</label>
+                    <label for="sucursal_id" class="form-label">Sucursal</label>
+                    @if ($sucursales->isEmpty())
+                        <div class="alert alert-warning mb-0">
+                            <strong>No hay una sucursal que tenga todos tus productos a la vez.</strong>
+                            <p class="mt-2 mb-1">Disponibilidad por producto:</p>
+                            <ul class="mb-2">
+                                @foreach ($disponibilidad as $d)
+                                    <li>
+                                        <strong>{{ $d['nombre'] }}</strong> (x{{ $d['cantidad'] }}):
+                                        @if ($d['sucursales']->isEmpty())
+                                            {{ $d['digital'] ? 'sin claves disponibles' : 'sin existencias suficientes' }} en ninguna sucursal.
+                                        @else
+                                            {{ $d['sucursales']->implode(', ') }}.
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                            <a href="{{ route('carrito.index') }}" class="alert-link">Ir al carrito</a>
+                        </div>
+                    @else
                         <select class="form-select" id="sucursal_id" name="sucursal_id">
                             @foreach ($sucursales as $s)
                                 <option value="{{ $s->id }}">{{ $s->nombre }}</option>
                             @endforeach
                         </select>
-                        <div class="form-text">Se verifica la disponibilidad en esta sucursal. En retiro, aquí recoges tu pedido.</div>
-                    </div>
-                </div></div>
+                        <div class="form-text">Solo se muestran las sucursales con existencias de todos tus productos. En retiro, aquí recoges tu pedido.</div>
+                    @endif
+                </div>
 
                 {{-- Pago --}}
                 <div class="card"><div class="card-body">
@@ -137,7 +156,7 @@
                     <div class="d-flex justify-content-between"><span>Envío</span><span id="t-envio"></span></div>
                     <hr>
                     <div class="d-flex justify-content-between fs-5"><strong>Total</strong><strong id="t-total"></strong></div>
-                    <button type="submit" id="btn-confirmar" class="btn btn-brand w-100 mt-3">Confirmar compra</button>
+                    <button type="submit" id="btn-confirmar" class="btn btn-brand w-100 mt-3" @disabled($sucursales->isEmpty())>Confirmar compra</button>
                     <a href="{{ route('carrito.index') }}" class="btn btn-outline-secondary w-100 mt-2">Volver al carrito</a>
                 </div></div>
             </aside>
@@ -198,6 +217,31 @@ if (form) {
     recalcular();
     mostrarBloques();
 
+        // Máscara: número de tarjeta (grupos de 4 con espacio)
+    const tarjetaNumero = document.getElementById('tarjeta_numero');
+    tarjetaNumero.addEventListener('input', (e) => {
+        const v = e.target.value.replace(/\D/g, '').slice(0, 16);
+        e.target.value = v.replace(/(\d{4})(?=\d)/g, '$1 ');
+    });
+
+    // Máscara: vencimiento MM/AA con la pleca automática
+    const tarjetaVence = document.getElementById('tarjeta_vence');
+    tarjetaVence.addEventListener('input', (e) => {
+        let v = e.target.value.replace(/\D/g, '').slice(0, 4);
+        if (v.length >= 3) v = v.slice(0, 2) + '/' + v.slice(2);
+        e.target.value = v;
+    });
+    tarjetaVence.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && e.target.value.endsWith('/')) {
+            e.target.value = e.target.value.slice(0, -1);
+        }
+    });
+
+    // Solo números en el CVV
+    document.getElementById('tarjeta_cvv').addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '');
+    });
+    
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (form.dataset.enviando === '1') return;   // protege contra doble clic

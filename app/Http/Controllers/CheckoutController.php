@@ -5,10 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CheckoutRequest;
 use App\Models\Carrito;
 use App\Models\MetodoPago;
-use App\Models\Sucursal;
 use App\Services\CheckoutService;
 use DomainException;
-use Illuminate\Support\Facades\Route;
 
 class CheckoutController extends Controller
 {
@@ -21,6 +19,7 @@ class CheckoutController extends Controller
         $usuario = auth()->user();
         $carrito = Carrito::where('usuario_id', $usuario->id)->where('estado', 1)->first();
         $lineas = $carrito ? $this->checkout->lineas($carrito) : collect();
+        $sucursales = $this->checkout->sucursalesDisponibles($lineas);
 
         return view('cliente.checkout.index', [
             'lineas' => $lineas,
@@ -28,7 +27,10 @@ class CheckoutController extends Controller
             'hayDigital' => $lineas->contains('digital', true),
             'resumen' => $this->checkout->totales($lineas, CheckoutService::RETIRO),
             'direcciones' => $usuario->direcciones()->orderByPivot('principal', 'desc')->get(),
-            'sucursales' => Sucursal::where('activo', 1)->orderBy('nombre')->get(['id', 'nombre']),
+            'sucursales' => $sucursales,
+            'disponibilidad' => ($lineas->isNotEmpty() && $sucursales->isEmpty())
+                ? $this->checkout->disponibilidadPorProducto($lineas)
+                : collect(),
             'metodos' => MetodoPago::habilitados()->orderBy('id')->get()->map(fn ($m) => [
                 'id' => $m->id,
                 'nombre' => $m->nombre,
@@ -53,11 +55,6 @@ class CheckoutController extends Controller
             ], 422);
         }
 
-        // Mientras no exista "Mis pedidos" se vuelve al carrito; luego queda siempre pedidos.show.
-        $destino = Route::has('pedidos.show')
-            ? route('pedidos.show', $resultado['venta'])
-            : route('carrito.index');
-
-        return response()->json(['redirect' => $destino]);
+        return response()->json(['redirect' => route('pedidos.show', $resultado['venta'])]);
     }
 }

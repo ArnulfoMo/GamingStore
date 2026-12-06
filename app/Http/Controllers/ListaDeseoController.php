@@ -7,8 +7,10 @@ use App\Models\ListaDeseo;
 use App\Models\Productos;
 use App\Models\Producto_variantes;
 use App\Services\PrecioPromocionalService;
+use App\Services\InventarioService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ListaDeseoController extends Controller
 {
@@ -26,12 +28,61 @@ class ListaDeseoController extends Controller
         $variantes = $deseos->pluck('variante')->filter();
         $ids = $variantes->pluck('id')->all();
 
-        $nombres = Productos::whereIn('id', $variantes->pluck('producto_id'))
-            ->pluck('nombre', 'id');
+        $productos = Productos::whereIn('id', $variantes->pluck('producto_id'))
+            ->get()
+            ->keyBy('id');
+
+        $nombres = $productos->pluck('nombre', 'id');
         $promos = $this->precios->paraVariantes($ids);
 
-        $items = $deseos->map(function ($d) use ($nombres, $promos) {
+        $videojuegoIds = $productos->pluck('videojuego_id')->filter()->unique()->values();
+        $videojuegosActivos = collect();
+        if ($videojuegoIds->isNotEmpty() && Schema::hasTable('videojuegos')) {
+            $columnasVj = Schema::getColumnListing('videojuegos');
+            if (in_array('activo', $columnasVj, true)) {
+                $videojuegosActivos = DB::table('videojuegos')
+                    ->whereIn('id', $videojuegoIds)
+                    ->pluck('activo', 'id');
+            }
+        }
+
+        $stocksPorVariante = app(InventarioService::class)->stocksPorVariante($ids);
+        $preventas = app(InventarioService::class)->preventas($ids);
+
+        $items = $deseos->map(function ($d) use ($productos, $nombres, $promos, $videojuegosActivos, $stocksPorVariante, $preventas) {
             $v = $d->variante;
+            $prod = $productos[$v->producto_id] ?? null;
+
+            $varianteActiva = (int) ($v->activo ?? 1) === 1;
+            $productoActivo = $prod ? ((int) ($prod->activo ?? 1) === 1) : false;
+
+            $vjId = $prod->videojuego_id ?? null;
+            $videojuegoActivo = true;
+            if ($vjId && $videojuegosActivos->has($vjId)) {
+                $videojuegoActivo = (int) $videojuegosActivos->get($vjId) === 1;
+            }
+
+            $desactivado = ! $varianteActiva || ! $productoActivo || ! $videojuegoActivo;
+
+            $stockDisponible = $preventas->has($v->id)
+                ? null
+                : (int) ($stocksPorVariante[$v->id] ?? 0);
+
+            $sinStock = ! $desactivado && $stockDisponible !== null && $stockDisponible <= 0;
+
+            $mensajeEstado = null;
+            if ($desactivado) {
+                if (! $videojuegoActivo) {
+                    $mensajeEstado = 'Este videojuego está desactivado actualmente (se mantiene en tu lista de deseos).';
+                } elseif (! $productoActivo) {
+                    $mensajeEstado = 'Este producto está desactivado actualmente (se mantiene en tu lista de deseos).';
+                } else {
+                    $mensajeEstado = 'Esta variante está desactivada actualmente (se mantiene en tu lista de deseos).';
+                }
+            } elseif ($sinStock) {
+                $mensajeEstado = 'Este producto está sin stock disponible actualmente (se mantiene en tu lista de deseos).';
+            }
+
             $precioOriginal = (float) $v->precio;
             $promo = $promos[$v->id] ?? null;
             $precioFinal = (float) ($promo['precio'] ?? $precioOriginal);
@@ -51,7 +102,11 @@ class ListaDeseoController extends Controller
                 'en_promocion'     => $enPromocion,
                 'promocion'        => $promo['promocion'] ?? null,
                 'vence'            => $promo['vence'] ?? null,
-                'disponible'       => (bool) $v->activo,
+                'stock_disponible' => $stockDisponible,
+                'disponible'       => ! $desactivado && ! $sinStock,
+                'desactivado'      => $desactivado,
+                'sin_stock'        => $sinStock,
+                'mensaje_estado'   => $mensajeEstado,
             ];
         })->values();
 
@@ -111,11 +166,35 @@ class ListaDeseoController extends Controller
     {
         $this->autorizar($deseo);
 
-        if (! $deseo->variante->activo) {
+        $variante = $deseo->variante;
+        $prod = Productos::find($variante->producto_id);
+
+        $varianteActiva = (int) ($variante->activo ?? 1) === 1;
+        $productoActivo = $prod ? ((int) ($prod->activo ?? 1) === 1) : false;
+
+        $vjId = $prod->videojuego_id ?? null;
+        $videojuegoActivo = true;
+        if ($vjId && Schema::hasTable('videojuegos')) {
+            $columnasVj = Schema::getColumnListing('videojuegos');
+            if (in_array('activo', $columnasVj, true)) {
+                $vjEstado = DB::table('videojuegos')->where('id', $vjId)->value('activo');
+                if ($vjEstado !== null) {
+                    $videojuegoActivo = (int) $vjEstado === 1;
+                }
+            }
+        }
+
+        if (! $varianteActiva || ! $productoActivo || ! $videojuegoActivo) {
             return response()->json(['message' => 'Este producto ya no está disponible.'], 422);
         }
 
-        $carritoCantidad = DB::transaction(function () use ($deseo) {
+        $stockDisponible = app(InventarioService::class)->stockVariante($variante->id);
+
+        if ($stockDisponible !== null && $stockDisponible <= 0) {
+            return response()->json(['message' => 'No hay stock disponible para este producto.'], 422);
+        }
+
+        $carritoCantidad = DB::transaction(function () use ($deseo, $stockDisponible) {
             $carrito = Carrito::firstOrCreate([
                 'usuario_id' => auth()->id(),
                 'estado'     => 1,
@@ -124,7 +203,14 @@ class ListaDeseoController extends Controller
             $detalle = $carrito->detalles()->firstOrNew([
                 'producto_variante_id' => $deseo->producto_variante_id,
             ]);
-            $detalle->cantidad = min(($detalle->cantidad ?? 0) + 1, 10);
+
+            $nuevaCantidad = ($detalle->cantidad ?? 0) + 1;
+
+            if ($stockDisponible !== null && $nuevaCantidad > $stockDisponible) {
+                abort(422, "Solo hay {$stockDisponible} unidades disponibles en stock.");
+            }
+
+            $detalle->cantidad = $nuevaCantidad;
             $detalle->save();
 
             $deseo->delete();

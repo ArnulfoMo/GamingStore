@@ -8,6 +8,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DesarrolladorController;
 use App\Http\Controllers\DireccionController;
 use App\Http\Controllers\EdicionesController;
+use App\Http\Controllers\EnviosController;
+use App\Http\Controllers\FacturasController;
 use App\Http\Controllers\GeneroController;
 use App\Http\Controllers\PerfilController;
 use App\Http\Controllers\PlataformaController;
@@ -19,21 +21,20 @@ use App\Http\Controllers\ReportesController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VideojuegosController;
-use App\Http\Controllers\EnviosController;
-use App\Http\Controllers\FacturasController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogoController::class, 'index'])->name('inicio');
+Route::get('/catalogo', [CatalogoController::class, 'catalogo'])->name('tienda.catalogo');
 Route::get('/juegos/{productoId}', [CatalogoController::class, 'show'])->whereNumber('productoId')->name('tienda.videojuegos.show');
 Route::get('/productos/{producto}', [ProductoDetalleController::class, 'show'])->whereNumber('producto')->name('tienda.productos.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.post');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.post');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register/disponibilidad', [AuthController::class, 'checkRegistrationAvailability'])
         ->middleware('throttle:60,1,register-availability:')->name('register.disponibilidad');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.post');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1,register:')->name('register.post');
 });
 
 Route::middleware('auth')->group(function () {
@@ -42,6 +43,11 @@ Route::middleware('auth')->group(function () {
     Route::patch('/perfil', [PerfilController::class, 'update'])->name('perfil.update');
     Route::resource('direcciones', DireccionController::class)->parameters(['direcciones' => 'direccion']);
     Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'principal'])->name('direcciones.principal');
+
+    Route::get('/cliente/facturas', [FacturasController::class, 'clienteFacturas'])->name('facturas.index');
+    Route::get('/cliente/facturas/{id}', [FacturasController::class, 'verClienteFactura'])->name('facturas.show');
+    Route::get('/cliente/envios', [EnviosController::class, 'clienteEnvios'])->name('envios.index');
+    Route::get('/cliente/envios/{id}', [EnviosController::class, 'verClienteEnvio'])->name('envios.show');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('index');
@@ -74,8 +80,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/promociones/{promocion}/estado', [PromocionesController::class, 'toggleStatus'])
             ->name('promociones.estado');
 
-
-        //envios
+        // envios
         Route::get('/envios', [EnviosController::class, 'index'])
             ->name('envios.index');
         Route::post('/envios', [EnviosController::class, 'store'])
@@ -97,8 +102,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/facturas', [FacturasController::class, 'index'])->name('facturas.index');
         Route::get('/facturas/{factura}', [FacturasController::class, 'show'])->name('facturas.show');
 
-
-
         Route::view('/ventas', 'admin.pendiente', ['titulo' => 'Inventario', 'modulo' => 'Operación', 'descripcion' => 'Desde aquí puedes consultar y administrar las ventas de productos por sucursal.'])->name('ventas.index');
         Route::get('/reportes', [ReportesController::class, 'index'])->name('reportes.index');
     });
@@ -110,4 +113,3 @@ Route::middleware('auth')->group(function () {
 
 require __DIR__.'/checkout.php';
 require __DIR__.'/rutas_Integrante3.php';
-

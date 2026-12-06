@@ -24,8 +24,8 @@ class UpdatePerfilRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:150'],
-            'gamertag' => ['required', 'string', 'max:50', Rule::unique('users', 'gamertag')->ignore($this->user())],
+            'name' => ['required', 'string', 'max:150', 'regex:/\A\p{L}[\p{L}\p{M} .\x{27}\x{2019}-]*\z/u'],
+            'gamertag' => ['required', 'string', 'max:50', 'regex:/\A[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]*\z/u', Rule::unique('users', 'gamertag')->ignore($this->user())],
             'email' => ['required', 'email', 'max:254', Rule::unique('users', 'email')->ignore($this->user())],
             'telefono' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9][0-9\s().-]*$/'],
             'fecha_nacimiento' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.now('America/Tegucigalpa')->toDateString()],
@@ -38,9 +38,11 @@ class UpdatePerfilRequest extends FormRequest
             'name.required' => 'Escribe tu nombre completo.',
             'name.string' => 'El nombre debe ser texto.',
             'name.max' => 'El nombre no puede superar los 150 caracteres.',
+            'name.regex' => 'El nombre solo puede contener letras, espacios, puntos, apóstrofos y guiones.',
             'gamertag.required' => 'Escribe tu gamertag.',
             'gamertag.string' => 'El gamertag debe ser texto.',
             'gamertag.max' => 'El gamertag no puede superar los 50 caracteres.',
+            'gamertag.regex' => 'El gamertag debe comenzar con una letra o número y solo puede contener letras, números, espacios, puntos y guiones.',
             'gamertag.unique' => 'Este gamertag ya está en uso.',
             'email.required' => 'Escribe tu correo electrónico.',
             'email.email' => 'Introduce un correo electrónico válido.',

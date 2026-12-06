@@ -225,4 +225,42 @@ class EnviosController extends Controller
             ->route('admin.envios.index')
             ->with('success', 'Estado de la empresa actualizado.');
     }
+
+
+    /**
+     * envios clientes
+     * @return \Illuminate\Contracts\View\View
+     */
+    public function clienteEnvios()
+    {
+        $envios = Envios::with([
+            'empresaEnvio',
+            'sucursal',
+            'venta'
+        ])
+        ->whereHas('venta', function ($query) {
+            $query->where('usuario_id', auth()->id());
+        })
+        ->orderByDesc('created_at')
+        ->paginate(10);
+
+        return view('cliente.envios.index', compact('envios'));
+    }
+
+    public function verClienteEnvio($id)
+    {
+        $envio = Envios::with([
+            'empresaEnvio',
+            'sucursal.direccion',
+            'venta.sucursal.direccion',
+            'venta.direccion'
+        ])
+        ->whereHas('venta', function ($query) {
+            $query->where('usuario_id', auth()->id());
+        })
+        ->findOrFail($id);
+
+        return view('cliente.envios.show', compact('envio'));
+    }
+
 }

@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 use App\Support\AlcanceSucursal;
 use App\Http\Requests\CompraRequest;
 
-
 class CompraController extends Controller
 {
     /**
@@ -23,11 +22,6 @@ class CompraController extends Controller
      */
     public function index(Request $request)
     {
-        $compras = Compra::with([
-            'proveedor',
-            'sucursal',
-            'empleado'
-        ])->orderBy('id', 'desc')->paginate(10);
         $alcance = AlcanceSucursal::de(auth()->user());
         $buscar = trim((string) $request->query('buscar', ''));
 
@@ -75,105 +69,11 @@ class CompraController extends Controller
      */
     public function store(CompraRequest $request)
     {
-    $datos = $request->validated();
-    [$subtotal, $impuesto, $total] = $this->calcularTotales($datos);
+        $datos = $request->validated();
+        [$subtotal, $impuesto, $total] = $this->calcularTotales($datos);
 
-    DB::transaction(function () use ($datos, $subtotal, $impuesto, $total) {
-        $compra = Compra::create([
-            'proveedor_id' => $datos['proveedor_id'],
-            'sucursal_id' => $datos['sucursal_id'],
-            'empleado_id' => $datos['empleado_id'] ?? null,
-            'fecha' => $datos['fecha'],
-            'subtotal' => $subtotal,
-            'impuesto' => $impuesto,
-            'total' => $total,
-            'estado' => Compra::PENDIENTE,
-            'observaciones' => $datos['observaciones'] ?? null,
-        ]);
-
-        foreach ($datos['detalles'] as $detalle) {
-            DetalleCompra::create([
-                'compra_id' => $compra->id,
-                'producto_variante_id' => $detalle['producto_variante_id'],
-                'cantidad' => $detalle['cantidad'],
-                'costo_unitario' => $detalle['costo_unitario'],
-                'subtotal' => round($detalle['cantidad'] * $detalle['costo_unitario'], 2),
-            ]);
-        }
-    });
-
-    return redirect()->route('admin.compras.index')
-        ->with('success', 'Compra registrada correctamente.');
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-{
-    $compra = Compra::with([
-        'proveedor',
-        'sucursal',
-        'empleado',
-        'detalles.productoVariante.producto'
-    ])->findOrFail($id);
-
-    $alcance = AlcanceSucursal::de(auth()->user());
-    abort_if($alcance !== null && (int) $compra->sucursal_id !== $alcance, 403);
-
-    return view('admin.compras.show', compact('compra'));
-}
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-{
-    $compra = Compra::with('detalles.productoVariante.producto')
-        ->findOrFail($id);
-
-    if ($compra->estado != Compra::PENDIENTE) {
-        return redirect()
-            ->route('admin.compras.index')
-            ->with('error', 'Solo se pueden editar compras pendientes.');
-    }
-
-    $proveedores = Proveedor::all();
-    $sucursales = Sucursal::all();
-    $empleados = Empleado::all();
-
-    $variantes = ProductoVarianteCompra::with('producto')
-        ->where('activo', 1)
-        ->get();
-
-    return view('admin.compras.edit', compact(
-        'compra',
-        'proveedores',
-        'sucursales',
-        'empleados',
-        'variantes'
-    ));
-}
-
-    /**
-     * Update the specified resource in storage.
-     */
-    
-    public function update(CompraRequest $request, string $id)
-{
-    $datos = $request->validated();
-    [$subtotal, $impuesto, $total] = $this->calcularTotales($datos);
-
-    try {
-        DB::transaction(function () use ($id, $datos, $subtotal, $impuesto, $total) {
-            // Se bloquea la fila: si alguien confirma la compra al mismo tiempo, no se edita
-            $compra = Compra::lockForUpdate()->findOrFail($id);
-
-            if ($compra->estado != Compra::PENDIENTE) {
-                throw new \DomainException('Solo se pueden editar compras pendientes.');
-            }
-
-            $compra->update([
+        DB::transaction(function () use ($datos, $subtotal, $impuesto, $total) {
+            $compra = Compra::create([
                 'proveedor_id' => $datos['proveedor_id'],
                 'sucursal_id' => $datos['sucursal_id'],
                 'empleado_id' => $datos['empleado_id'] ?? null,
@@ -181,10 +81,9 @@ class CompraController extends Controller
                 'subtotal' => $subtotal,
                 'impuesto' => $impuesto,
                 'total' => $total,
+                'estado' => Compra::PENDIENTE,
                 'observaciones' => $datos['observaciones'] ?? null,
             ]);
-
-            $compra->detalles()->delete();
 
             foreach ($datos['detalles'] as $detalle) {
                 DetalleCompra::create([
@@ -196,111 +95,205 @@ class CompraController extends Controller
                 ]);
             }
         });
-    } catch (\DomainException $e) {
-        return redirect()->route('admin.compras.index')->with('error', $e->getMessage());
+
+        return redirect()->route('admin.compras.index')
+            ->with('success', 'Compra registrada correctamente.');
     }
 
-    return redirect()->route('admin.compras.index')
-        ->with('success', 'Compra actualizada correctamente.');
-}
-    
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
+    {
+        $compra = Compra::with([
+            'proveedor',
+            'sucursal',
+            'empleado',
+            'detalles.productoVariante.producto'
+        ])->findOrFail($id);
+
+        $alcance = AlcanceSucursal::de(auth()->user());
+        abort_if($alcance !== null && (int) $compra->sucursal_id !== $alcance, 403);
+
+        return view('admin.compras.show', compact('compra'));
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(string $id)
+    {
+        $compra = Compra::with('detalles.productoVariante.producto')
+            ->findOrFail($id);
+
+        if ($compra->estado != Compra::PENDIENTE) {
+            return redirect()
+                ->route('admin.compras.index')
+                ->with('error', 'Solo se pueden editar compras pendientes.');
+        }
+
+        $proveedores = Proveedor::all();
+        $sucursales = Sucursal::all();
+        $empleados = Empleado::all();
+
+        $variantes = ProductoVarianteCompra::with('producto')
+            ->where('activo', 1)
+            ->get();
+
+        return view('admin.compras.edit', compact(
+            'compra',
+            'proveedores',
+            'sucursales',
+            'empleados',
+            'variantes'
+        ));
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(CompraRequest $request, string $id)
+    {
+        $datos = $request->validated();
+        [$subtotal, $impuesto, $total] = $this->calcularTotales($datos);
+
+        try {
+            DB::transaction(function () use ($id, $datos, $subtotal, $impuesto, $total) {
+                $compra = Compra::lockForUpdate()->findOrFail($id);
+
+                if ($compra->estado != Compra::PENDIENTE) {
+                    throw new \DomainException('Solo se pueden editar compras pendientes.');
+                }
+
+                $compra->update([
+                    'proveedor_id' => $datos['proveedor_id'],
+                    'sucursal_id' => $datos['sucursal_id'],
+                    'empleado_id' => $datos['empleado_id'] ?? null,
+                    'fecha' => $datos['fecha'],
+                    'subtotal' => $subtotal,
+                    'impuesto' => $impuesto,
+                    'total' => $total,
+                    'observaciones' => $datos['observaciones'] ?? null,
+                ]);
+
+                $compra->detalles()->delete();
+
+                foreach ($datos['detalles'] as $detalle) {
+                    DetalleCompra::create([
+                        'compra_id' => $compra->id,
+                        'producto_variante_id' => $detalle['producto_variante_id'],
+                        'cantidad' => $detalle['cantidad'],
+                        'costo_unitario' => $detalle['costo_unitario'],
+                        'subtotal' => round($detalle['cantidad'] * $detalle['costo_unitario'], 2),
+                    ]);
+                }
+            });
+        } catch (\DomainException $e) {
+            return redirect()->route('admin.compras.index')->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.compras.index')
+            ->with('success', 'Compra actualizada correctamente.');
+    }
+
     public function confirmar(string $id)
     {
-    $compra = Compra::findOrFail($id);
+        $compra = Compra::findOrFail($id);
 
-    if (!$compra->puedePasarA(Compra::CONFIRMADA)) {
+        if (! $compra->puedePasarA(Compra::CONFIRMADA)) {
+            return redirect()
+                ->route('admin.compras.index')
+                ->with('error', 'Esta compra no puede ser confirmada.');
+        }
+
+        $compra->update([
+            'estado' => Compra::CONFIRMADA
+        ]);
+
         return redirect()
             ->route('admin.compras.index')
-            ->with('error', 'Esta compra no puede ser confirmada.');
+            ->with('success', 'Compra confirmada correctamente.');
     }
 
-    $compra->update([
-        'estado' => Compra::CONFIRMADA
-    ]);
-
-    return redirect()
-        ->route('admin.compras.index')
-        ->with('success', 'Compra confirmada correctamente.');
-    }    
-     
     public function recibir(string $id, InventarioService $inventario)
     {
         try {
             DB::transaction(function () use ($id, $inventario) {
                 $compra = Compra::with('detalles.productoVariante')
-                ->lockForUpdate()
-                ->findOrFail($id);
+                    ->lockForUpdate()
+                    ->findOrFail($id);
 
                 $alcance = AlcanceSucursal::de(auth()->user());
                 abort_if($alcance !== null && (int) $compra->sucursal_id !== $alcance, 403);
 
-            if (!$compra->puedePasarA(Compra::RECIBIDA)) {
-                throw new \DomainException('Esta compra no puede ser recibida.');
-            }
-
-            foreach ($compra->detalles as $detalle) {
-                // Solo los físicos (formato 1) suben stock; los digitales entran como claves.
-                if ((int) $detalle->productoVariante->formato === 1) {
-                    $inventario->ingresar($compra->sucursal_id, $detalle->producto_variante_id, $detalle->cantidad);
+                if (! $compra->puedePasarA(Compra::RECIBIDA)) {
+                    throw new \DomainException('Esta compra no puede ser recibida.');
                 }
-            }
 
-            $compra->update(['estado' => Compra::RECIBIDA]);
-        });
-    } catch (\DomainException $e) {
-        return redirect()->route('admin.compras.index')->with('error', $e->getMessage());
-    }
+                foreach ($compra->detalles as $detalle) {
+                    if ((int) $detalle->productoVariante->formato === 1) {
+                        $inventario->ingresar($compra->sucursal_id, $detalle->producto_variante_id, $detalle->cantidad);
+                    } else {
+                        app(\App\Services\ClaveDigitalService::class)
+                            ->sincronizarInventario($detalle->producto_variante_id, $compra->sucursal_id);
+                    }
+                }
 
-    return redirect()->route('admin.compras.index')
-        ->with('success', 'Compra recibida y existencias actualizadas correctamente.');
+                $compra->update(['estado' => Compra::RECIBIDA]);
+            });
+        } catch (\DomainException $e) {
+            return redirect()->route('admin.compras.index')->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.compras.index')
+            ->with('success', 'Compra recibida y existencias actualizadas correctamente.');
     }
 
     public function devolver(string $id, InventarioService $inventario)
     {
-    try {
-        DB::transaction(function () use ($id, $inventario) {
-            $compra = Compra::with('detalles.productoVariante')->lockForUpdate()->findOrFail($id);
+        try {
+            DB::transaction(function () use ($id, $inventario) {
+                $compra = Compra::with('detalles.productoVariante')->lockForUpdate()->findOrFail($id);
 
-            if (! $compra->puedePasarA(Compra::DEVUELTA)) {
-                throw new \DomainException('Esta compra no puede devolverse.');
-            }
-
-            foreach ($compra->detalles as $detalle) {
-                // Solo los físicos tienen stock; las claves digitales se invalidan en su pantalla.
-                if ((int) $detalle->productoVariante->formato === 1) {
-                    $inventario->descontar($compra->sucursal_id, $detalle->producto_variante_id, $detalle->cantidad);
+                if (! $compra->puedePasarA(Compra::DEVUELTA)) {
+                    throw new \DomainException('Esta compra no puede devolverse.');
                 }
-            }
 
-            $compra->update(['estado' => Compra::DEVUELTA]);
-        });
-    } catch (\DomainException $e) {
-        return redirect()->route('admin.compras.index')->with('error', $e->getMessage());
+                foreach ($compra->detalles as $detalle) {
+                    // Solo los físicos tienen stock; las claves digitales se invalidan en su pantalla.
+                    if ((int) $detalle->productoVariante->formato === 1) {
+                        $inventario->descontar($compra->sucursal_id, $detalle->producto_variante_id, $detalle->cantidad);
+                    }
+                }
+
+                $compra->update(['estado' => Compra::DEVUELTA]);
+            });
+        } catch (\DomainException $e) {
+            return redirect()->route('admin.compras.index')->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.compras.index')
+            ->with('success', 'Compra devuelta y existencias ajustadas correctamente.');
     }
 
-    return redirect()->route('admin.compras.index')
-        ->with('success', 'Compra devuelta y existencias ajustadas correctamente.');
-    }
-    
     public function cancelar(string $id)
     {
-    $compra = Compra::findOrFail($id);
+        $compra = Compra::findOrFail($id);
 
-    if (!$compra->puedePasarA(Compra::CANCELADA)) {
+        if (! $compra->puedePasarA(Compra::CANCELADA)) {
+            return redirect()
+                ->route('admin.compras.index')
+                ->with('error', 'Esta compra no puede ser cancelada.');
+        }
+
+        $compra->update([
+            'estado' => Compra::CANCELADA
+        ]);
+
         return redirect()
             ->route('admin.compras.index')
-            ->with('error', 'Esta compra no puede ser cancelada.');
+            ->with('success', 'Compra cancelada correctamente.');
     }
-
-    $compra->update([
-        'estado' => Compra::CANCELADA
-    
-    ]);
-
-    return redirect()
-        ->route('admin.compras.index')
-        ->with('success', 'Compra cancelada correctamente.');
-}
 
     /**
      * Remove the specified resource from storage.
