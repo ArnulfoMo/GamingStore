@@ -84,6 +84,51 @@ function initSidebar() {
 
 /* ─── Sidebar Navigation (replaces metisMenu) ────────────────────────── */
 
+function initSidebarSearch() {
+  var input = document.getElementById('adminModuleSearch');
+  var menu = document.getElementById('menu1');
+  var empty = document.getElementById('adminModuleEmpty');
+  if (!input || !menu || !empty) return;
+
+  function normalize(value) {
+    return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  }
+
+  var modules = Array.from(menu.querySelectorAll('[data-module-label]')).map(function (item) {
+    return { element: item, label: normalize(item.dataset.moduleLabel) };
+  });
+
+  function filterModules() {
+    var query = normalize(input.value);
+    var matches = 0;
+    modules.forEach(function (module) {
+      module.element.hidden = !module.label.includes(query);
+      if (!module.element.hidden) matches++;
+    });
+    empty.hidden = matches !== 0;
+  }
+
+  input.addEventListener('input', filterModules);
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      input.value = '';
+      filterModules();
+    }
+  });
+
+  var toggle = document.getElementById('sidebarCollapse');
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      if (window.innerWidth >= 992 && document.getElementById('sidebar').classList.contains('active')) {
+        input.value = '';
+        filterModules();
+      }
+    });
+  }
+  filterModules();
+}
+
 function initSidebarNav() {
   var menu = document.getElementById('menu1');
   if (!menu) return;
@@ -743,6 +788,7 @@ document.addEventListener('DOMContentLoaded', function () {
   initPopovers();
   initSidebar();
   initSidebarNav();
+  initSidebarSearch();
   initStickyHeader();
   initScrollToTop();
   initCounters();
