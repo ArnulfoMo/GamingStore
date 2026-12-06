@@ -16,10 +16,13 @@ class CatalogoVideojuegosController extends Controller
             'q' => ['sometimes', 'string', 'max:100'],
             'plataforma' => ['sometimes', 'string', 'in:all,pc,playstation,xbox,nintendo'],
             'genero' => ['sometimes', 'integer', 'exists:generos,id'],
+            'categoria' => ['sometimes', 'integer', 'exists:categorias,id'],
+            'desarrollador' => ['sometimes', 'integer', 'exists:desarrolladores,id'],
             'formato' => ['sometimes', 'integer', 'in:1,2'],
             'esrb' => ['sometimes', 'string', 'exists:clasificaciones_esrb,codigo'],
             'ofertas' => ['sometimes', 'boolean'],
             'nuevos' => ['sometimes', 'boolean'],
+            'preventa' => ['sometimes', 'boolean'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
@@ -36,6 +39,18 @@ class CatalogoVideojuegosController extends Controller
         $consulta->where(function ($q) {
             $q->whereNull('v.id')->orWhere('v.activo', 1);
         });
+        if (! empty($filtros['categoria'])) {
+            $consulta->where('p.categoria_id', $filtros['categoria']);
+        }
+        if (! empty($filtros['desarrollador'])) {
+            $consulta->whereExists(function ($sub) use ($filtros) {
+                $sub->selectRaw('1')->from('videojuego_desarrollador as vd')
+                    ->whereColumn('vd.videojuego_id', 'v.id')->where('vd.desarrollador_id', $filtros['desarrollador']);
+            });
+        }
+        if (! empty($filtros['preventa'])) {
+            $consulta->where('v.es_preventa', 1);
+        }
         if (! empty($filtros['q'])) {
             $buscar = trim($filtros['q']);
             $termino = '%' . addcslashes($buscar, '%_\\') . '%';

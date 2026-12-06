@@ -179,7 +179,7 @@
                     <div class="empty-catalog game-no-variants"><strong>Este juego aún no tiene variantes de venta.</strong><span>El administrador debe agregar una plataforma, formato y precio.</span></div>
                 @endif
 
-                <a class="game-back-link" href="{{ session('gamingstore.catalog_url', route('inicio')) }}">← Volver al catálogo</a>
+                <a class="game-back-link" href="{{ session('gamingstore.catalog_url', route('tienda.catalogo')) }}">← Volver al catálogo</a>
             </div>
         </section>
 

@@ -86,7 +86,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const catalogSearch = document.getElementById('catalogQuery');
     const headerSearchForm = document.getElementById('gamingSearchForm');
     const headerSuggestions = document.getElementById('headerSearchSuggestions');
-    let fetchTimer = null;
+    const catalogSuggestions = document.getElementById('catalogSearchSuggestions');
+    const searchFields = [
+        { input: headerSearch, panel: headerSuggestions },
+        { input: catalogSearch, panel: catalogSuggestions },
+    ].filter(({ input, panel }) => input && panel);
     let suggestionTimer = null;
     let catalogRequestNumber = 0;
     let suggestionRequestNumber = 0;
@@ -141,15 +145,19 @@ document.addEventListener('DOMContentLoaded', () => {
         input.setAttribute('aria-expanded', 'true');
     }
 
-    function scheduleStandaloneSuggestions(query) {
+    function closeAllSuggestions() {
         clearTimeout(suggestionTimer);
-        const requestNumber = ++suggestionRequestNumber;
+        suggestionRequestNumber++;
+        searchFields.forEach(({ input, panel }) => closeSuggestions(input, panel));
+    }
+
+    function scheduleSuggestions(query, input, panel) {
+        closeAllSuggestions();
+        const requestNumber = suggestionRequestNumber;
         if (query.trim().length < 2 || !headerSearchForm?.dataset.apiUrl) {
-            closeSuggestions(headerSearch, headerSuggestions);
             return;
         }
 
-        closeSuggestions(headerSearch, headerSuggestions);
         suggestionTimer = setTimeout(async () => {
             const url = new URL(headerSearchForm.dataset.apiUrl, window.location.origin);
             url.searchParams.set('q', query.trim());
@@ -158,10 +166,10 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
                 const payload = await response.json();
-                if (requestNumber !== suggestionRequestNumber || !response.ok) return;
-                showSuggestions(payload.data, query, headerSearch, headerSuggestions);
+                if (requestNumber !== suggestionRequestNumber || !response.ok || document.activeElement !== input) return;
+                showSuggestions(payload.data, query, input, panel);
             } catch (error) {
-                closeSuggestions(headerSearch, headerSuggestions);
+                if (requestNumber === suggestionRequestNumber) closeSuggestions(input, panel);
             }
         }, 250);
     }
@@ -172,59 +180,42 @@ document.addEventListener('DOMContentLoaded', () => {
             return '<div class="empty-catalog"><strong>No encontramos artículos con esos filtros.</strong><span>Cambia o limpia algún filtro para ver más resultados.</span></div>';
         }
 
-        const estantes = [
-            { juegos: true, productos: productos.filter(producto => producto.videojuego_id) },
-            { juegos: false, productos: productos.filter(producto => !producto.videojuego_id) },
-        ].filter(estante => estante.productos.length);
+        const contenido = productos.map((producto, indice) => {
+            const esJuego = Boolean(producto.videojuego_id);
+            const distintivo = esJuego ? 'GAMINGSTORE' : 'EQUIPO GAMING';
+            const tipo = esJuego ? 'Videojuego' : 'Producto';
+            const nombre = escapeHtml(producto.nombre);
+            const urlImagen = escapeHtml(producto.imagen_url);
+            const trailer = esJuego ? escapeHtml(producto.trailer_embed_url) : '';
+            const base = esJuego ? results.dataset.gameBase : results.dataset.productBase;
+            const href = `${base}/${encodeURIComponent(producto.id)}`;
+            const oferta = Boolean(producto.en_oferta);
+            const portada = producto.imagen_url
+                ? `<img src="${urlImagen}" alt="" loading="lazy">`
+                : `<span class="cover-art-mark" aria-hidden="true">${esJuego ? 'GS' : 'HW'}</span>`;
+            const promocion = oferta
+                ? `<del class="promo-price-old">Desde L ${money(producto.precio_original)}</del>`
+                : '';
+            const clasesPrecio = oferta ? 'promo-price-current' : '';
+            const plataformas = escapeHtml(producto.plataformas || 'Varias plataformas');
+            const formatos = escapeHtml(producto.formatos || 'Disponible');
 
-        const contenido = estantes.map(estante => {
-            const titulo = estante.juegos ? 'Videojuegos' : 'Consolas y accesorios';
-            const distintivo = estante.juegos ? 'GAMINGSTORE' : 'EQUIPO GAMING';
-            const tipo = estante.juegos ? 'Videojuego' : 'Accesorio';
-            const tarjetas = estante.productos.map((producto, indice) => {
-                const nombre = escapeHtml(producto.nombre);
-                const urlImagen = escapeHtml(producto.imagen_url);
-                const trailer = estante.juegos ? escapeHtml(producto.trailer_embed_url) : '';
-                const base = estante.juegos ? results.dataset.gameBase : results.dataset.productBase;
-                const href = `${base}/${encodeURIComponent(producto.id)}`;
-                const oferta = Boolean(producto.en_oferta);
-                const portada = producto.imagen_url
-                    ? `<img src="${urlImagen}" alt="" loading="lazy">`
-                    : `<span class="cover-art-mark" aria-hidden="true">${estante.juegos ? 'GS' : 'HW'}</span>`;
-                const promocion = oferta
-                    ? `<del class="promo-price-old">Desde L ${money(producto.precio_original)}</del>`
-                    : '';
-                const clasesPrecio = oferta ? 'promo-price-current' : '';
-                const plataformas = escapeHtml(producto.plataformas || 'Varias plataformas');
-                const formatos = escapeHtml(producto.formatos || 'Disponible');
-
-                return `<article class="product" data-trailer-url="${trailer}">
-                    <a class="product-link" href="${href}" aria-label="Ver ${nombre}">
-                        <div class="cover cover-${(indice % 5) + 1}">
-                            ${portada}
-                            ${trailer ? '<div class="product-preview" data-trailer-preview aria-hidden="true"></div>' : ''}
-                            <span class="cover-title"><small>${distintivo}</small>${nombre}</span>
-                        </div>
-                        <div class="product-info">
-                            <span class="badge">${tipo}${oferta ? ' · Oferta' : ''}</span>
-                            <h3 class="product-name">${nombre}</h3>
-                            <div class="product-meta">${plataformas}</div>
-                            <div class="product-price">${promocion}<span class="${clasesPrecio}">Desde L ${money(producto.precio)}</span><small>${formatos}</small></div>
-                        </div>
-                    </a>
-                </article>`;
-            }).join('');
-
-            return `<section class="catalog-shelf">
-                <header class="catalog-shelf-head">
-                    <div class="catalog-shelf-heading">
-                        <span class="catalog-shelf-icon" aria-hidden="true"><i class="fa-solid ${estante.juegos ? 'fa-gamepad' : 'fa-headset'}"></i></span>
-                        <div><span class="catalog-shelf-kicker">${estante.juegos ? 'Juega en tu plataforma' : 'Prepara tu setup'}</span><h3 class="catalog-shelf-title">${titulo}</h3><p class="catalog-shelf-summary">${estante.juegos ? 'Encuentra tu próxima aventura.' : 'Equipo para acompañar cada partida.'}</p></div>
+            return `<article class="product" data-trailer-url="${trailer}">
+                <a class="product-link" href="${href}" aria-label="Ver ${nombre}">
+                    <div class="cover cover-${(indice % 5) + 1}">
+                        ${portada}
+                        ${trailer ? '<div class="product-preview" data-trailer-preview aria-hidden="true"></div>' : ''}
+                        <span class="cover-title"><small>${distintivo}</small>${nombre}</span>
                     </div>
-                    <span class="catalog-shelf-count">${estante.productos.length} ${estante.juegos ? 'juegos' : 'productos'}</span>
-                </header>
-                <div class="product-grid">${tarjetas}</div>
-            </section>`;
+                    <div class="product-info">
+                        <span class="badge">${tipo}${oferta ? ' · Oferta' : ''}</span>
+                        <h3 class="product-name">${nombre}</h3>
+                        <div class="product-meta">${plataformas}</div>
+                        <div class="product-price">${promocion}<span class="${clasesPrecio}">Desde L ${money(producto.precio)}</span><small>${formatos}</small></div>
+                        <span class="catalog-product-action">Ver ${esJuego ? 'juego' : 'producto'} <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                    </div>
+                </a>
+            </article>`;
         }).join('');
 
         const meta = payload.meta || {};
@@ -235,17 +226,26 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ultimaPagina > 1) {
             const enlaces = [];
             for (let numero = 1; numero <= ultimaPagina; numero++) {
-                enlaces.push(`<li class="page-item ${numero === pagina ? 'active' : ''}"><a class="page-link" href="?page=${numero}" data-api-page="${numero}" ${numero === pagina ? 'aria-current="page"' : ''}>${numero}</a></li>`);
+                enlaces.push(`<li class="page-item ${numero === pagina ? 'active' : ''}"><a class="page-link" href="${escapeHtml(catalogPageUrl(numero))}" data-api-page="${numero}" ${numero === pagina ? 'aria-current="page"' : ''}>${numero}</a></li>`);
             }
-            paginacion = `<div class="catalog-pagination"><nav aria-label="Páginas del catálogo"><ul class="pagination"><li class="page-item ${pagina <= 1 ? 'disabled' : ''}"><a class="page-link" href="?page=${Math.max(1, pagina - 1)}" data-api-page="${Math.max(1, pagina - 1)}" aria-label="Anterior">‹</a></li>${enlaces.join('')}<li class="page-item ${pagina >= ultimaPagina ? 'disabled' : ''}"><a class="page-link" href="?page=${Math.min(ultimaPagina, pagina + 1)}" data-api-page="${Math.min(ultimaPagina, pagina + 1)}" aria-label="Siguiente">›</a></li></ul></nav></div>`;
+            paginacion = `<div class="catalog-pagination"><nav aria-label="Páginas del catálogo"><ul class="pagination"><li class="page-item ${pagina <= 1 ? 'disabled' : ''}"><a class="page-link" href="${escapeHtml(catalogPageUrl(Math.max(1, pagina - 1)))}" data-api-page="${Math.max(1, pagina - 1)}" aria-label="Anterior">‹</a></li>${enlaces.join('')}<li class="page-item ${pagina >= ultimaPagina ? 'disabled' : ''}"><a class="page-link" href="${escapeHtml(catalogPageUrl(Math.min(ultimaPagina, pagina + 1)))}" data-api-page="${Math.min(ultimaPagina, pagina + 1)}" aria-label="Siguiente">›</a></li></ul></nav></div>`;
         }
 
-        return `<div class="catalog-shelves" id="storeProducts">${contenido}</div>${paginacion}`;
+        return `<div class="product-grid" id="storeProducts">${contenido}</div>${paginacion}`;
+    }
+
+    function catalogPageUrl(page) {
+        const params = new URLSearchParams(new FormData(catalogForm));
+        params.set('page', String(page));
+        return storeUrl(params);
     }
 
     function storeUrl(params) {
         const query = new URLSearchParams(params);
         query.delete('per_page');
+        for (const [key, value] of [...query.entries()]) {
+            if (String(value).trim() === '') query.delete(key);
+        }
         if (query.get('plataforma') === 'all') query.delete('plataforma');
         const search = query.toString();
         return window.location.pathname + (search ? `?${search}` : '') + window.location.hash;
@@ -266,6 +266,7 @@ document.addEventListener('DOMContentLoaded', () => {
         target.search = params.toString();
 
         results.classList.add('is-loading');
+        results.setAttribute('aria-busy', 'true');
         try {
             const response = await fetch(target.toString(), {
                 headers: { 'Accept': 'application/json' }
@@ -274,59 +275,77 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw new Error(payload.message || 'No se pudo cargar el catálogo.');
             if (requestNumber !== catalogRequestNumber) return;
             stopActivePreview();
-            const termino = params.get('q') || '';
-            showSuggestions(payload.data, termino, headerSearch, headerSuggestions);
             results.innerHTML = renderCatalog(payload);
+            const total = document.getElementById('catalogTotal');
+            if (total) total.textContent = `${payload.meta?.total || 0} productos`;
             window.history.replaceState({}, '', storeUrl(params));
         } catch (error) {
             if (requestNumber !== catalogRequestNumber) return;
             results.innerHTML = '<p class="catalog-error">No se pudo actualizar el catálogo. Intenta otra vez.</p>';
         } finally {
-            results.classList.remove('is-loading');
+            if (requestNumber === catalogRequestNumber) {
+                results.classList.remove('is-loading');
+                results.removeAttribute('aria-busy');
+            }
         }
-    }
-
-    function scheduleCatalogSearch() {
-        clearTimeout(fetchTimer);
-        catalogRequestNumber++;
-        fetchTimer = setTimeout(() => loadCatalog(), 250);
     }
 
     catalogForm?.addEventListener('submit', (event) => {
         event.preventDefault();
+        closeAllSuggestions();
+        if (headerSearch) headerSearch.value = catalogSearch.value;
         loadCatalog();
     });
     catalogForm?.querySelectorAll('select,input[type="checkbox"]').forEach((field) => {
-        field.addEventListener('change', () => loadCatalog());
-    });
-    headerSearch?.addEventListener('input', () => {
-        if (catalogSearch) catalogSearch.value = headerSearch.value;
-        closeSuggestions(headerSearch, headerSuggestions);
-        if (catalogForm && results) scheduleCatalogSearch();
-        else scheduleStandaloneSuggestions(headerSearch.value);
+        field.addEventListener('change', () => { closeAllSuggestions(); loadCatalog(); });
     });
     headerSearchForm?.addEventListener('submit', (event) => {
+        closeAllSuggestions();
         if (!catalogForm || !results) return;
         event.preventDefault();
-        headerSearch?.focus();
+        if (catalogSearch) catalogSearch.value = headerSearch.value;
         loadCatalog();
     });
 
-    document.addEventListener('click', (event) => {
-        if (!headerSearchForm?.contains(event.target)) closeSuggestions(headerSearch, headerSuggestions);
+    document.querySelectorAll('[data-catalog-view]').forEach((button) => {
+        button.addEventListener('click', () => {
+            results?.classList.toggle('catalog-list-view', button.dataset.catalogView === 'list');
+            document.querySelectorAll('[data-catalog-view]').forEach((option) => {
+                option.setAttribute('aria-pressed', String(option === button));
+            });
+        });
     });
-    [[headerSearch, headerSuggestions]].forEach(([input, panel]) => input?.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') closeSuggestions(input, panel);
-        if (event.key === 'ArrowDown' && panel?.classList.contains('show')) {
-            event.preventDefault();
-            panel.querySelector('a')?.focus();
+
+    document.addEventListener('click', (event) => {
+        if (!searchFields.some(({ input, panel }) => input.contains(event.target) || panel.contains(event.target))) {
+            closeAllSuggestions();
         }
-    }));
+    });
+    searchFields.forEach(({ input, panel }) => {
+        input.addEventListener('input', () => {
+            scheduleSuggestions(input.value, input, panel);
+        });
+        input.addEventListener('focus', () => scheduleSuggestions(input.value, input, panel));
+        input.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') closeAllSuggestions();
+            if (event.key === 'ArrowDown' && panel.classList.contains('show')) {
+                event.preventDefault();
+                panel.querySelector('a')?.focus({ preventScroll: true });
+            }
+        });
+        panel.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                input.focus({ preventScroll: true });
+                closeAllSuggestions();
+            }
+        });
+    });
 
     results?.addEventListener('click', (event) => {
         const pageLink = event.target.closest('.pagination a');
         if (!pageLink) return;
         event.preventDefault();
+        if (pageLink.closest('.disabled, .active')) return;
         loadCatalog(Number(pageLink.dataset.apiPage || new URL(pageLink.href).searchParams.get('page') || 1));
     });
 

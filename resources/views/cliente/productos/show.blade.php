@@ -69,7 +69,7 @@
                 <button class="game-wishlist-button" type="button" data-purchase-action="wishlist" aria-label="Guardar en lista de deseos" aria-pressed="false"><span aria-hidden="true">♡</span> Guardar en lista de deseos</button>
                 <p class="purchase-feedback" data-purchase-feedback role="status" aria-live="polite" hidden></p>
             </div>
-            <a class="game-back-link" href="{{ session('gamingstore.catalog_url', route('inicio')) }}">← Volver a productos</a>
+            <a class="game-back-link" href="{{ session('gamingstore.catalog_url', route('tienda.catalogo')) }}">← Volver al catálogo</a>
         </div>
         </section>
     </div>

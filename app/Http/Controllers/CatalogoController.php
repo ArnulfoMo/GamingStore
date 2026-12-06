@@ -85,8 +85,6 @@ class CatalogoController extends Controller
 
     public function index()
     {
-        session()->put('gamingstore.catalog_url', request()->fullUrl());
-
         $filtrosPlataforma = ['pc' => 'PC', 'playstation' => 'PlayStation', 'xbox' => 'Xbox', 'nintendo' => 'Nintendo'];
         $plataforma = request('plataforma', 'all');
         if (! array_key_exists($plataforma, $filtrosPlataforma)) {
@@ -161,20 +159,62 @@ class CatalogoController extends Controller
                 DB::raw("GROUP_CONCAT(DISTINCT pl.nombre ORDER BY pl.nombre SEPARATOR ' · ') as plataformas"),
             ])->map(fn ($juego) => $this->prepararImagen($juego))->values();
 
-        $generos = DB::table('generos')->orderBy('nombre')->get(['id', 'nombre']);
-        $clasificaciones = DB::table('clasificaciones_esrb')->orderBy('codigo')->get(['codigo', 'nombre']);
         $generoDestacado = $generoSeleccionado
             ? DB::table('generos')->where('id', $generoSeleccionado)->value('nombre')
             : null;
 
         return view('cliente.index', compact(
-            'busqueda', 'destacado', 'filtrosPlataforma', 'generos', 'clasificaciones',
+            'busqueda', 'destacado', 'filtrosPlataforma',
             'heroJuegos', 'generoDestacado', 'generoSeleccionado', 'plataforma',
             'productos', 'formato', 'esrb', 'soloOfertas', 'soloNuevos'
         ));
     }
 
-    private function consultaProductos(string $plataforma, array $filtrosPlataforma, string $busqueda, ?int $genero, ?string $formato, string $esrb, bool $ofertas, bool $nuevos): Builder
+    public function catalogo()
+    {
+        $filtros = request()->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'plataforma' => ['nullable', 'in:all,pc,playstation,xbox,nintendo'],
+            'categoria' => ['nullable', 'integer', 'exists:categorias,id'],
+            'genero' => ['nullable', 'integer', 'exists:generos,id'],
+            'desarrollador' => ['nullable', 'integer', 'exists:desarrolladores,id'],
+            'formato' => ['nullable', 'in:1,2'],
+            'esrb' => ['nullable', 'string', 'exists:clasificaciones_esrb,codigo'],
+            'ofertas' => ['nullable', 'boolean'],
+            'nuevos' => ['nullable', 'boolean'],
+            'preventa' => ['nullable', 'boolean'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        session()->put('gamingstore.catalog_url', request()->fullUrl());
+        $filtrosPlataforma = ['pc' => 'PC', 'playstation' => 'PlayStation', 'xbox' => 'Xbox', 'nintendo' => 'Nintendo'];
+        $plataforma = $filtros['plataforma'] ?? 'all';
+        $busqueda = trim($filtros['q'] ?? '');
+        $generoSeleccionado = $filtros['genero'] ?? null;
+        $categoriaSeleccionada = $filtros['categoria'] ?? null;
+        $desarrolladorSeleccionado = $filtros['desarrollador'] ?? null;
+        $formato = $filtros['formato'] ?? null;
+        $esrb = $filtros['esrb'] ?? '';
+        $soloOfertas = request()->boolean('ofertas');
+        $soloNuevos = request()->boolean('nuevos');
+        $soloPreventas = request()->boolean('preventa');
+
+        $productos = $this->consultaProductos($plataforma, $filtrosPlataforma, $busqueda, $generoSeleccionado, $formato, $esrb, $soloOfertas, $soloNuevos, $categoriaSeleccionada, $desarrolladorSeleccionado, $soloPreventas)
+            ->paginate(12)->withQueryString();
+        $productos->getCollection()->transform(fn ($producto) => $this->prepararImagen($producto));
+        $categorias = DB::table('categorias')->where('activo', 1)->orderBy('nombre')->get(['id', 'nombre']);
+        $generos = DB::table('generos')->orderBy('nombre')->get(['id', 'nombre']);
+        $desarrolladores = DB::table('desarrolladores')->orderBy('nombre')->get(['id', 'nombre']);
+        $clasificaciones = DB::table('clasificaciones_esrb')->orderBy('codigo')->get(['codigo', 'nombre']);
+
+        return view('cliente.catalogo', compact(
+            'productos', 'filtrosPlataforma', 'plataforma', 'busqueda', 'generos', 'generoSeleccionado',
+            'categorias', 'categoriaSeleccionada', 'desarrolladores', 'desarrolladorSeleccionado',
+            'clasificaciones', 'formato', 'esrb', 'soloOfertas', 'soloNuevos', 'soloPreventas'
+        ));
+    }
+
+    private function consultaProductos(string $plataforma, array $filtrosPlataforma, string $busqueda, ?int $genero, ?string $formato, string $esrb, bool $ofertas, bool $nuevos, ?int $categoria = null, ?int $desarrollador = null, bool $preventa = false): Builder
     {
         $query = DB::table('productos as p')
             ->join('producto_variantes as pv', function ($join) {
@@ -190,8 +230,21 @@ class CatalogoController extends Controller
                     ->where('promo.fecha_inicio', '<=', now())->where('promo.fecha_fin', '>=', now());
             })
             ->where('p.activo', 1)
+            ->where(fn ($q) => $q->whereNull('v.id')->orWhere('v.activo', 1))
             ->groupBy('p.id', 'p.nombre', 'p.descripcion', 'p.imagen', 'p.videojuego_id', 'v.trailer', 'v.portada', 'v.fecha_lanzamiento', 'er.codigo');
 
+        if ($categoria) {
+            $query->where('p.categoria_id', $categoria);
+        }
+        if ($desarrollador) {
+            $query->whereExists(function ($sub) use ($desarrollador) {
+                $sub->selectRaw('1')->from('videojuego_desarrollador as vd')
+                    ->whereColumn('vd.videojuego_id', 'p.videojuego_id')->where('vd.desarrollador_id', $desarrollador);
+            });
+        }
+        if ($preventa) {
+            $query->where('v.es_preventa', 1);
+        }
         if ($plataforma !== 'all') {
             $prefix = $filtrosPlataforma[$plataforma];
             $query->whereExists(function ($sub) use ($prefix) {
@@ -243,7 +296,7 @@ class CatalogoController extends Controller
             });
         }
 
-        return $query->orderByDesc('p.id')->select([
+        return $query->orderBy('p.nombre')->select([
             'p.id', 'p.nombre', 'p.descripcion', 'p.videojuego_id', 'v.trailer', 'v.portada', 'er.codigo as clasificacion',
             DB::raw("COALESCE(NULLIF(v.portada, ''), NULLIF(p.imagen, '')) as imagen"),
             DB::raw('MIN(CASE WHEN promo.id IS NULL THEN pv.precio WHEN promo.tipo_descuento = 1 THEN pv.precio * (1 - promo.valor_descuento / 100) ELSE GREATEST(0, pv.precio - promo.valor_descuento) END) as precio'),

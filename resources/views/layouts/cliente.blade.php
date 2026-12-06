@@ -76,13 +76,13 @@
             <div class="collapse navbar-collapse order-lg-2" id="mainNav">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item"><a class="nav-link" href="{{ route('inicio') }}">Inicio</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('inicio') }}#catalogo">Videojuegos</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('inicio') }}#productos">Productos</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['ofertas' => 1]) }}#catalogo">Ofertas</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('inicio', ['nuevos' => 1]) }}#catalogo">Novedades</a></li>
+                    <li class="nav-item"><a class="nav-link {{ request()->routeIs('tienda.catalogo') ? 'active' : '' }}" href="{{ route('tienda.catalogo') }}">Catálogo</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('tienda.catalogo', ['ofertas' => 1]) }}">Ofertas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('tienda.catalogo', ['nuevos' => 1]) }}">Novedades</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('tienda.catalogo', ['preventa' => 1]) }}">Preventas</a></li>
                 </ul>
 
-                <form class="header-search me-lg-3" role="search" action="{{ route('inicio') }}" method="GET" id="gamingSearchForm" data-api-url="{{ route('api.catalogo.index') }}" data-game-base="{{ url('/juegos') }}" data-product-base="{{ url('/productos') }}">
+                <form class="header-search me-lg-3" role="search" action="{{ route('tienda.catalogo') }}" method="GET" id="gamingSearchForm" data-api-url="{{ route('api.catalogo.index') }}" data-game-base="{{ url('/juegos') }}" data-product-base="{{ url('/productos') }}">
                     <input id="catalogSearch" name="q" type="search" value="{{ request('q') }}"
                            placeholder="Buscar videojuegos, consolas, accesorios…" aria-label="Buscar productos" aria-autocomplete="list" aria-controls="headerSearchSuggestions" aria-expanded="false" autocomplete="off">
                     <div class="search-suggestions" id="headerSearchSuggestions" role="listbox" aria-label="Sugerencias de búsqueda"></div>
@@ -127,11 +127,11 @@
             <div class="col-lg-2 col-md-6 col-6">
                 <h6>Comprar</h6>
                 <ul class="footer-links">
-                    <li><a href="{{ route('inicio') }}#catalogo">Catálogo</a></li>
-                    <li><a href="{{ route('inicio', ['formato' => 1]) }}#catalogo">Productos físicos</a></li>
-                    <li><a href="{{ route('inicio', ['formato' => 2]) }}#catalogo">Productos digitales</a></li>
-                    <li><a href="{{ route('inicio', ['ofertas' => 1]) }}#catalogo">Ofertas</a></li>
-                    <li><a href="{{ route('inicio', ['nuevos' => 1]) }}#catalogo">Novedades</a></li>
+                    <li><a href="{{ route('tienda.catalogo') }}">Catálogo</a></li>
+                    <li><a href="{{ route('tienda.catalogo', ['formato' => 1]) }}">Productos físicos</a></li>
+                    <li><a href="{{ route('tienda.catalogo', ['formato' => 2]) }}">Productos digitales</a></li>
+                    <li><a href="{{ route('tienda.catalogo', ['ofertas' => 1]) }}">Ofertas</a></li>
+                    <li><a href="{{ route('tienda.catalogo', ['nuevos' => 1]) }}">Novedades</a></li>
                 </ul>
             </div>
 
