@@ -22,7 +22,7 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body d-flex align-items-center gap-3">
                     <div class="rounded-circle bg-primary bg-opacity-10 p-3">
-                        <i class="bi bi-receipt fs-4 text-primary"></i>
+                        <i class="bi bi-receipt fs-4" style="color: #0d6efd !important;"></i>
                     </div>
 
                     <div>
@@ -37,7 +37,7 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body d-flex align-items-center gap-3">
                     <div class="rounded-circle bg-success bg-opacity-10 p-3">
-                        <i class="bi bi-check-circle fs-4 text-success"></i>
+                        <i class="bi bi-check-circle fs-4" style="color: #198754 !important;"></i>
                     </div>
 
                     <div>
@@ -54,7 +54,7 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body d-flex align-items-center gap-3">
                     <div class="rounded-circle bg-danger bg-opacity-10 p-3">
-                        <i class="bi bi-x-circle fs-4 text-danger"></i>
+                        <i class="bi bi-x-circle fs-4" style="color: #dc3545 !important;"></i>
                     </div>
 
                     <div>

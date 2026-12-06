@@ -132,6 +132,7 @@ body { color: #e9ecf5; font-size: 14px; -webkit-font-smoothing: antialiased; }
 .admin-dashboard-kpis .card-body { padding: 20px; }
 .admin-dashboard-kpis .h4 { font-size: 1.5rem; line-height: 1.2; }
 .form-control, .form-select { background-color: #121420; border-color: #363c55; color: #e9ecf5; border-radius: 8px; }
+#requisitos_tecnicos { height: auto; min-height: 260px; line-height: 1.6; resize: vertical; }
 .form-control:focus, .form-select:focus { background-color: #171a28; border-color: #9369e7; color: #fff; box-shadow: 0 0 0 3px #9369e726; }
 .table { --bs-table-bg: #191d2c; --bs-table-color: #d9ddec; --bs-table-border-color: #2b3045; --bs-table-hover-bg: #24293c; --bs-table-hover-color: #fff; }
 .mini-navbar .left-sidebar-pro, #sidebar.active { width: var(--gaming-sidebar-mini-width); min-width: var(--gaming-sidebar-mini-width); max-width: var(--gaming-sidebar-mini-width); }

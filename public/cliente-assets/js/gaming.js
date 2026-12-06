@@ -86,7 +86,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const catalogSearch = document.getElementById('catalogQuery');
     const headerSearchForm = document.getElementById('gamingSearchForm');
     const headerSuggestions = document.getElementById('headerSearchSuggestions');
-    let fetchTimer = null;
+    const catalogSuggestions = document.getElementById('catalogSearchSuggestions');
+    const searchFields = [
+        { input: headerSearch, panel: headerSuggestions },
+        { input: catalogSearch, panel: catalogSuggestions },
+    ].filter(({ input, panel }) => input && panel);
     let suggestionTimer = null;
     let catalogRequestNumber = 0;
     let suggestionRequestNumber = 0;
@@ -141,15 +145,19 @@ document.addEventListener('DOMContentLoaded', () => {
         input.setAttribute('aria-expanded', 'true');
     }
 
-    function scheduleStandaloneSuggestions(query) {
+    function closeAllSuggestions() {
         clearTimeout(suggestionTimer);
-        const requestNumber = ++suggestionRequestNumber;
+        suggestionRequestNumber++;
+        searchFields.forEach(({ input, panel }) => closeSuggestions(input, panel));
+    }
+
+    function scheduleSuggestions(query, input, panel) {
+        closeAllSuggestions();
+        const requestNumber = suggestionRequestNumber;
         if (query.trim().length < 2 || !headerSearchForm?.dataset.apiUrl) {
-            closeSuggestions(headerSearch, headerSuggestions);
             return;
         }
 
-        closeSuggestions(headerSearch, headerSuggestions);
         suggestionTimer = setTimeout(async () => {
             const url = new URL(headerSearchForm.dataset.apiUrl, window.location.origin);
             url.searchParams.set('q', query.trim());
@@ -158,10 +166,10 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
                 const payload = await response.json();
-                if (requestNumber !== suggestionRequestNumber || !response.ok) return;
-                showSuggestions(payload.data, query, headerSearch, headerSuggestions);
+                if (requestNumber !== suggestionRequestNumber || !response.ok || document.activeElement !== input) return;
+                showSuggestions(payload.data, query, input, panel);
             } catch (error) {
-                closeSuggestions(headerSearch, headerSuggestions);
+                if (requestNumber === suggestionRequestNumber) closeSuggestions(input, panel);
             }
         }, 250);
     }
@@ -172,59 +180,47 @@ document.addEventListener('DOMContentLoaded', () => {
             return '<div class="empty-catalog"><strong>No encontramos artículos con esos filtros.</strong><span>Cambia o limpia algún filtro para ver más resultados.</span></div>';
         }
 
-        const estantes = [
-            { juegos: true, productos: productos.filter(producto => producto.videojuego_id) },
-            { juegos: false, productos: productos.filter(producto => !producto.videojuego_id) },
-        ].filter(estante => estante.productos.length);
+        const contenido = productos.map((producto, indice) => {
+            const esJuego = Boolean(producto.videojuego_id);
+            const distintivo = esJuego ? 'GAMINGSTORE' : 'EQUIPO GAMING';
+            const tipo = esJuego ? 'Videojuego' : 'Producto';
+            const nombre = escapeHtml(producto.nombre);
+            const urlImagen = escapeHtml(producto.imagen_url);
+            const trailer = esJuego ? escapeHtml(producto.trailer_embed_url) : '';
+            const base = esJuego ? results.dataset.gameBase : results.dataset.productBase;
+            const href = `${base}/${encodeURIComponent(producto.id)}`;
+            const oferta = Boolean(producto.en_oferta);
+            const portada = producto.imagen_url
+                ? `<img src="${urlImagen}" alt="" loading="lazy">`
+                : `<span class="cover-art-mark" aria-hidden="true">${esJuego ? 'GS' : 'HW'}</span>`;
+            const promocion = oferta
+                ? `<del class="promo-price-old">Desde L ${money(producto.precio_original)}</del>`
+                : '';
+            const clasesPrecio = oferta ? 'promo-price-current' : '';
+            const plataformas = escapeHtml(producto.plataformas || 'Varias plataformas');
+            const formatos = escapeHtml(producto.formatos || 'Disponible');
 
-        const contenido = estantes.map(estante => {
-            const titulo = estante.juegos ? 'Videojuegos' : 'Consolas y accesorios';
-            const distintivo = estante.juegos ? 'GAMINGSTORE' : 'EQUIPO GAMING';
-            const tipo = estante.juegos ? 'Videojuego' : 'Accesorio';
-            const tarjetas = estante.productos.map((producto, indice) => {
-                const nombre = escapeHtml(producto.nombre);
-                const urlImagen = escapeHtml(producto.imagen_url);
-                const trailer = estante.juegos ? escapeHtml(producto.trailer_embed_url) : '';
-                const base = estante.juegos ? results.dataset.gameBase : results.dataset.productBase;
-                const href = `${base}/${encodeURIComponent(producto.id)}`;
-                const oferta = Boolean(producto.en_oferta);
-                const portada = producto.imagen_url
-                    ? `<img src="${urlImagen}" alt="" loading="lazy">`
-                    : `<span class="cover-art-mark" aria-hidden="true">${estante.juegos ? 'GS' : 'HW'}</span>`;
-                const promocion = oferta
-                    ? `<del class="promo-price-old">Desde L ${money(producto.precio_original)}</del>`
-                    : '';
-                const clasesPrecio = oferta ? 'promo-price-current' : '';
-                const plataformas = escapeHtml(producto.plataformas || 'Varias plataformas');
-                const formatos = escapeHtml(producto.formatos || 'Disponible');
-
-                return `<article class="product" data-trailer-url="${trailer}">
-                    <a class="product-link" href="${href}" aria-label="Ver ${nombre}">
-                        <div class="cover cover-${(indice % 5) + 1}">
-                            ${portada}
-                            ${trailer ? '<div class="product-preview" data-trailer-preview aria-hidden="true"></div>' : ''}
-                            <span class="cover-title"><small>${distintivo}</small>${nombre}</span>
-                        </div>
-                        <div class="product-info">
-                            <span class="badge">${tipo}${oferta ? ' · Oferta' : ''}</span>
-                            <h3 class="product-name">${nombre}</h3>
-                            <div class="product-meta">${plataformas}</div>
-                            <div class="product-price">${promocion}<span class="${clasesPrecio}">Desde L ${money(producto.precio)}</span><small>${formatos}</small></div>
-                        </div>
-                    </a>
-                </article>`;
-            }).join('');
-
-            return `<section class="catalog-shelf">
-                <header class="catalog-shelf-head">
-                    <div class="catalog-shelf-heading">
-                        <span class="catalog-shelf-icon" aria-hidden="true"><i class="fa-solid ${estante.juegos ? 'fa-gamepad' : 'fa-headset'}"></i></span>
-                        <div><span class="catalog-shelf-kicker">${estante.juegos ? 'Juega en tu plataforma' : 'Prepara tu setup'}</span><h3 class="catalog-shelf-title">${titulo}</h3><p class="catalog-shelf-summary">${estante.juegos ? 'Encuentra tu próxima aventura.' : 'Equipo para acompañar cada partida.'}</p></div>
+            return `<article class="product" data-trailer-url="${trailer}">
+                <a class="product-link" href="${href}" aria-label="Ver ${nombre}">
+                    <div class="cover cover-${(indice % 5) + 1}">
+                        ${portada}
+                        ${trailer ? '<div class="product-preview" data-trailer-preview aria-hidden="true"></div>' : ''}
+                        <span class="cover-title"><small>${distintivo}</small>${nombre}</span>
                     </div>
-                    <span class="catalog-shelf-count">${estante.productos.length} ${estante.juegos ? 'juegos' : 'productos'}</span>
-                </header>
-                <div class="product-grid">${tarjetas}</div>
-            </section>`;
+                    <div class="product-info">
+                        <span class="badge">${tipo}${oferta ? ' · Oferta' : ''}</span>
+                        <h3 class="product-name">${nombre}</h3>
+                        <div class="product-meta">${plataformas}</div>
+                        <div class="product-price">${promocion}<span class="${clasesPrecio}">Desde L ${money(producto.precio)}</span><small>${formatos}</small></div>
+                    </div>
+                </a>
+                <div class="catalog-card-actions">
+                    ${producto.agotado ? '<span class="catalog-stock-label">Agotado</span>' : ''}
+                    ${esJuego ? `<button type="button" class="catalog-buy-button" data-quick-purchase="buy" data-product-id="${encodeURIComponent(producto.id)}" ${producto.agotado ? 'disabled' : ''}>Comprar ahora</button>
+                    <button type="button" data-quick-purchase="cart" data-product-id="${encodeURIComponent(producto.id)}" ${producto.agotado ? 'disabled' : ''}><i class="fas fa-cart-plus" aria-hidden="true"></i> Agregar al carrito</button>` : ''}
+                    <a href="${href}">Ver ${esJuego ? 'juego' : 'producto'} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </div>
+            </article>`;
         }).join('');
 
         const meta = payload.meta || {};
@@ -235,17 +231,26 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ultimaPagina > 1) {
             const enlaces = [];
             for (let numero = 1; numero <= ultimaPagina; numero++) {
-                enlaces.push(`<li class="page-item ${numero === pagina ? 'active' : ''}"><a class="page-link" href="?page=${numero}" data-api-page="${numero}" ${numero === pagina ? 'aria-current="page"' : ''}>${numero}</a></li>`);
+                enlaces.push(`<li class="page-item ${numero === pagina ? 'active' : ''}"><a class="page-link" href="${escapeHtml(catalogPageUrl(numero))}" data-api-page="${numero}" ${numero === pagina ? 'aria-current="page"' : ''}>${numero}</a></li>`);
             }
-            paginacion = `<div class="catalog-pagination"><nav aria-label="Páginas del catálogo"><ul class="pagination"><li class="page-item ${pagina <= 1 ? 'disabled' : ''}"><a class="page-link" href="?page=${Math.max(1, pagina - 1)}" data-api-page="${Math.max(1, pagina - 1)}" aria-label="Anterior">‹</a></li>${enlaces.join('')}<li class="page-item ${pagina >= ultimaPagina ? 'disabled' : ''}"><a class="page-link" href="?page=${Math.min(ultimaPagina, pagina + 1)}" data-api-page="${Math.min(ultimaPagina, pagina + 1)}" aria-label="Siguiente">›</a></li></ul></nav></div>`;
+            paginacion = `<div class="catalog-pagination"><nav aria-label="Páginas del catálogo"><ul class="pagination"><li class="page-item ${pagina <= 1 ? 'disabled' : ''}"><a class="page-link" href="${escapeHtml(catalogPageUrl(Math.max(1, pagina - 1)))}" data-api-page="${Math.max(1, pagina - 1)}" aria-label="Anterior">‹</a></li>${enlaces.join('')}<li class="page-item ${pagina >= ultimaPagina ? 'disabled' : ''}"><a class="page-link" href="${escapeHtml(catalogPageUrl(Math.min(ultimaPagina, pagina + 1)))}" data-api-page="${Math.min(ultimaPagina, pagina + 1)}" aria-label="Siguiente">›</a></li></ul></nav></div>`;
         }
 
-        return `<div class="catalog-shelves" id="storeProducts">${contenido}</div>${paginacion}`;
+        return `<div class="product-grid" id="storeProducts">${contenido}</div>${paginacion}`;
+    }
+
+    function catalogPageUrl(page) {
+        const params = new URLSearchParams(new FormData(catalogForm));
+        params.set('page', String(page));
+        return storeUrl(params);
     }
 
     function storeUrl(params) {
         const query = new URLSearchParams(params);
         query.delete('per_page');
+        for (const [key, value] of [...query.entries()]) {
+            if (String(value).trim() === '') query.delete(key);
+        }
         if (query.get('plataforma') === 'all') query.delete('plataforma');
         const search = query.toString();
         return window.location.pathname + (search ? `?${search}` : '') + window.location.hash;
@@ -266,6 +271,7 @@ document.addEventListener('DOMContentLoaded', () => {
         target.search = params.toString();
 
         results.classList.add('is-loading');
+        results.setAttribute('aria-busy', 'true');
         try {
             const response = await fetch(target.toString(), {
                 headers: { 'Accept': 'application/json' }
@@ -274,59 +280,77 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw new Error(payload.message || 'No se pudo cargar el catálogo.');
             if (requestNumber !== catalogRequestNumber) return;
             stopActivePreview();
-            const termino = params.get('q') || '';
-            showSuggestions(payload.data, termino, headerSearch, headerSuggestions);
             results.innerHTML = renderCatalog(payload);
+            const total = document.getElementById('catalogTotal');
+            if (total) total.textContent = `${payload.meta?.total || 0} productos`;
             window.history.replaceState({}, '', storeUrl(params));
         } catch (error) {
             if (requestNumber !== catalogRequestNumber) return;
             results.innerHTML = '<p class="catalog-error">No se pudo actualizar el catálogo. Intenta otra vez.</p>';
         } finally {
-            results.classList.remove('is-loading');
+            if (requestNumber === catalogRequestNumber) {
+                results.classList.remove('is-loading');
+                results.removeAttribute('aria-busy');
+            }
         }
-    }
-
-    function scheduleCatalogSearch() {
-        clearTimeout(fetchTimer);
-        catalogRequestNumber++;
-        fetchTimer = setTimeout(() => loadCatalog(), 250);
     }
 
     catalogForm?.addEventListener('submit', (event) => {
         event.preventDefault();
+        closeAllSuggestions();
+        if (headerSearch) headerSearch.value = catalogSearch.value;
         loadCatalog();
     });
     catalogForm?.querySelectorAll('select,input[type="checkbox"]').forEach((field) => {
-        field.addEventListener('change', () => loadCatalog());
-    });
-    headerSearch?.addEventListener('input', () => {
-        if (catalogSearch) catalogSearch.value = headerSearch.value;
-        closeSuggestions(headerSearch, headerSuggestions);
-        if (catalogForm && results) scheduleCatalogSearch();
-        else scheduleStandaloneSuggestions(headerSearch.value);
+        field.addEventListener('change', () => { closeAllSuggestions(); loadCatalog(); });
     });
     headerSearchForm?.addEventListener('submit', (event) => {
+        closeAllSuggestions();
         if (!catalogForm || !results) return;
         event.preventDefault();
-        headerSearch?.focus();
+        if (catalogSearch) catalogSearch.value = headerSearch.value;
         loadCatalog();
     });
 
-    document.addEventListener('click', (event) => {
-        if (!headerSearchForm?.contains(event.target)) closeSuggestions(headerSearch, headerSuggestions);
+    document.querySelectorAll('[data-catalog-view]').forEach((button) => {
+        button.addEventListener('click', () => {
+            results?.classList.toggle('catalog-list-view', button.dataset.catalogView === 'list');
+            document.querySelectorAll('[data-catalog-view]').forEach((option) => {
+                option.setAttribute('aria-pressed', String(option === button));
+            });
+        });
     });
-    [[headerSearch, headerSuggestions]].forEach(([input, panel]) => input?.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') closeSuggestions(input, panel);
-        if (event.key === 'ArrowDown' && panel?.classList.contains('show')) {
-            event.preventDefault();
-            panel.querySelector('a')?.focus();
+
+    document.addEventListener('click', (event) => {
+        if (!searchFields.some(({ input, panel }) => input.contains(event.target) || panel.contains(event.target))) {
+            closeAllSuggestions();
         }
-    }));
+    });
+    searchFields.forEach(({ input, panel }) => {
+        input.addEventListener('input', () => {
+            scheduleSuggestions(input.value, input, panel);
+        });
+        input.addEventListener('focus', () => scheduleSuggestions(input.value, input, panel));
+        input.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') closeAllSuggestions();
+            if (event.key === 'ArrowDown' && panel.classList.contains('show')) {
+                event.preventDefault();
+                panel.querySelector('a')?.focus({ preventScroll: true });
+            }
+        });
+        panel.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                input.focus({ preventScroll: true });
+                closeAllSuggestions();
+            }
+        });
+    });
 
     results?.addEventListener('click', (event) => {
         const pageLink = event.target.closest('.pagination a');
         if (!pageLink) return;
         event.preventDefault();
+        if (pageLink.closest('.disabled, .active')) return;
         loadCatalog(Number(pageLink.dataset.apiPage || new URL(pageLink.href).searchParams.get('page') || 1));
     });
 
@@ -377,6 +401,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const gameFormat = document.getElementById('gameFormat');
     const productVariantSelect = document.getElementById('productVariantSelect');
 
+    function updatePurchaseAvailability(available) {
+        document.querySelectorAll('[data-purchase-action="buy"], [data-purchase-action="cart"]').forEach((button) => {
+            button.disabled = !available;
+        });
+        const summary = document.querySelector('.game-availability');
+        summary?.classList.toggle('is-unavailable', !available);
+        const mark = summary?.querySelector('.availability-check');
+        if (mark) mark.textContent = available ? '✓' : '×';
+    }
+
     function updateGameVariant() {
         if (!gameOptions) return;
         const option = [...gameOptions.options].find((item) =>
@@ -395,29 +429,34 @@ document.addEventListener('DOMContentLoaded', () => {
         if (price) price.textContent = 'L ' + Number(option.dataset.price).toLocaleString('es-HN', { minimumFractionDigits: 2 });
         if (summary) summary.textContent = option.dataset.platform + ' · ' + option.dataset.edition + ' · ' + (option.dataset.format === 'Digital' ? 'Descarga digital' : 'Formato físico');
         if (availability) availability.textContent = option.dataset.availability;
+        updatePurchaseAvailability(option.dataset.available === 'true');
     }
     [gamePlatform, gameEdition, gameFormat].forEach((select) => select?.addEventListener('change', updateGameVariant));
     updateGameVariant();
 
     function updateProductVariant() {
-        const option = productVariantSelect?.selectedOptions[0];
+        const option = productVariantSelect?.selectedOptions[0] || document.querySelector('[data-product-variant]');
         if (!option) return;
         const sku = document.getElementById('productVariantSku');
         const price = document.getElementById('productVariantPrice');
         if (sku) sku.textContent = option.dataset.sku || '';
         if (price) price.textContent = 'L ' + Number(option.dataset.price).toLocaleString('es-HN', { minimumFractionDigits: 2 });
+        const availability = document.getElementById('productVariantAvailability');
+        const available = option.dataset.available === 'true';
+        if (availability) availability.textContent = available ? `En stock · ${option.dataset.stock} unidades` : 'Agotado';
+        updatePurchaseAvailability(available);
     }
     productVariantSelect?.addEventListener('change', updateProductVariant);
     updateProductVariant();
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-    const actions = document.querySelector('[data-purchase-actions]');
-    if (!actions) return;
+    if (!document.querySelector('[data-purchase-actions]')) return;
 
-    const feedback = actions.querySelector('[data-purchase-feedback]');
+    function selectedVariantId(actions) {
+        const quickVariant = actions.closest('.modal')?.querySelector('[data-variant-select]');
+        if (quickVariant) return quickVariant.value;
 
-    function selectedVariantId() {
         const gameVariant = document.getElementById('gameVariantData');
         if (gameVariant) return gameVariant.value;
 
@@ -427,7 +466,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return document.querySelector('[data-product-variant]')?.dataset.id || '';
     }
 
-    function showFeedback(message, error = false) {
+    function showFeedback(actions, message, error = false) {
+        const feedback = actions.querySelector('[data-purchase-feedback]');
         if (!feedback) return;
         feedback.textContent = message;
         feedback.hidden = !message;
@@ -441,9 +481,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    actions.addEventListener('click', async (event) => {
+    document.addEventListener('click', async (event) => {
         const button = event.target.closest('[data-purchase-action]');
         if (!button || button.disabled) return;
+        const actions = button.closest('[data-purchase-actions]');
+        if (!actions) return;
 
         const action = button.dataset.purchaseAction;
         if (action === 'wishlist' && actions.dataset.authenticated !== 'true') {
@@ -451,15 +493,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const variantId = selectedVariantId();
+        const variantId = selectedVariantId(actions);
         if (!variantId) {
-            showFeedback('Selecciona una presentación disponible.', true);
+            showFeedback(actions, 'Selecciona una presentación disponible.', true);
             return;
         }
 
         const url = action === 'wishlist' ? actions.dataset.wishlistUrl : actions.dataset.cartUrl;
+        let soldOut = false;
         button.disabled = true;
-        showFeedback('Procesando…');
+        showFeedback(actions, 'Procesando…');
 
         try {
             const response = await fetch(url, {
@@ -478,6 +521,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (!response.ok) {
+                if (action !== 'wishlist' && result.stock_disponible === 0) {
+                    soldOut = true;
+                    actions.querySelectorAll('[data-purchase-action="buy"], [data-purchase-action="cart"]').forEach((item) => { item.disabled = true; });
+                }
                 const validationMessage = result.errors ? Object.values(result.errors).flat().join(' ') : '';
                 throw new Error(validationMessage || result.message || 'No se pudo completar la acción. Inténtalo de nuevo.');
             }
@@ -487,19 +534,82 @@ document.addEventListener('DOMContentLoaded', () => {
                 button.classList.add('is-saved');
                 button.setAttribute('aria-pressed', 'true');
                 button.innerHTML = '<span aria-hidden="true">♥</span> Guardado en lista de deseos';
-                showFeedback('Se agregó a tu lista de deseos.');
+                showFeedback(actions, 'Se agregó a tu lista de deseos.');
             } else {
                 updateCount('.js-cart-count', result.cantidad);
-                showFeedback('Se agregó al carrito.');
+                showFeedback(actions, 'Se agregó al carrito.');
                 if (action === 'buy') {
                     window.location.assign(actions.dataset.checkoutUrl);
                     return;
                 }
             }
         } catch (error) {
-            showFeedback(error.message, true);
+            showFeedback(actions, error.message, true);
         } finally {
-            button.disabled = false;
+            button.disabled = soldOut;
         }
+    });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('compraRapida');
+    if (!modal) return;
+
+    const title = document.getElementById('compraRapidaJuego');
+    const select = document.getElementById('compraRapidaVariante');
+    const confirm = document.getElementById('compraRapidaConfirmar');
+    const feedback = modal.querySelector('[data-purchase-feedback]');
+    let requestNumber = 0;
+
+    modal.addEventListener('hidden.bs.modal', () => { requestNumber++; });
+    document.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-quick-purchase]');
+        if (!button || button.disabled) return;
+
+        const currentRequest = ++requestNumber;
+        title.textContent = button.closest('.product').querySelector('.product-name').textContent;
+        select.replaceChildren(new Option('Cargando presentaciones…', ''));
+        select.disabled = true;
+        confirm.disabled = true;
+        confirm.dataset.purchaseAction = button.dataset.quickPurchase;
+        confirm.textContent = button.dataset.quickPurchase === 'buy' ? 'Comprar ahora' : 'Agregar al carrito';
+        feedback.hidden = true;
+        bootstrap.Modal.getOrCreateInstance(modal).show();
+
+        try {
+            const response = await fetch(`${modal.dataset.variantsBase}/${encodeURIComponent(button.dataset.productId)}`, {
+                headers: { Accept: 'application/json' },
+            });
+            const result = await response.json().catch(() => ({}));
+            if (currentRequest !== requestNumber) return;
+            if (!response.ok || !Array.isArray(result.data?.variantes)) {
+                throw new Error(result.message || 'No se pudieron cargar las presentaciones.');
+            }
+
+            select.replaceChildren(new Option('Selecciona una presentación', ''));
+            result.data.variantes.forEach((variant) => {
+                const price = Number(variant.precio).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const name = variant.nombre || `${variant.plataforma?.nombre || 'Sin plataforma'} · ${variant.formato}`;
+                const option = new Option(`${name} — L ${price}${variant.disponible ? '' : ' · Agotado'}`, variant.id);
+                option.disabled = !variant.disponible;
+                select.add(option);
+            });
+            const available = result.data.variantes.filter((variant) => variant.disponible);
+            select.disabled = available.length === 0;
+            if (available.length === 1) {
+                select.value = String(available[0].id);
+                confirm.disabled = false;
+            }
+            if (!available.length) throw new Error('Este juego está agotado actualmente.');
+        } catch (error) {
+            if (currentRequest !== requestNumber) return;
+            feedback.textContent = error.message;
+            feedback.classList.add('is-error');
+            feedback.hidden = false;
+        }
+    });
+    select.addEventListener('change', () => {
+        confirm.disabled = !select.value || select.selectedOptions[0].disabled;
+        feedback.hidden = true;
     });
 });

@@ -5,6 +5,7 @@
         ['route' => 'pedidos.index', 'label' => 'Mis pedidos', 'icon' => 'fas fa-box'],
         ['route' => 'licencias.index', 'label' => 'Mis juegos y licencias', 'icon' => 'fas fa-key'],
         ['route' => 'facturas.index', 'label' => 'Mis facturas', 'icon' => 'fas fa-receipt'],
+        ['route' => 'envios.index', 'label' => 'Seguimiento de envio', 'icon' => 'fas fa-truck'],
     ];
 @endphp
 

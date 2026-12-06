@@ -24,6 +24,7 @@ use App\Http\Controllers\FacturasController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogoController::class, 'index'])->name('inicio');
+Route::get('/catalogo', [CatalogoController::class, 'catalogo'])->name('tienda.catalogo');
 Route::get('/juegos/{productoId}', [CatalogoController::class, 'show'])->whereNumber('productoId')->name('tienda.videojuegos.show');
 Route::get('/productos/{producto}', [ProductoDetalleController::class, 'show'])->whereNumber('producto')->name('tienda.productos.show');
 
@@ -45,6 +46,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/cliente/facturas', [FacturasController::class, 'clienteFacturas'])->name('facturas.index');
     Route::get('/cliente/facturas/{id}', [FacturasController::class, 'verClienteFactura'])->name('facturas.show');
+    Route::get('/cliente/envios', [EnviosController::class, 'clienteEnvios'])->name('envios.index');
+    Route::get('/cliente/envios/{id}', [EnviosController::class, 'verClienteEnvio'])->name('envios.show');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('index');
