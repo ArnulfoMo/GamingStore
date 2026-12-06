@@ -217,6 +217,31 @@ if (form) {
     recalcular();
     mostrarBloques();
 
+        // Máscara: número de tarjeta (grupos de 4 con espacio)
+    const tarjetaNumero = document.getElementById('tarjeta_numero');
+    tarjetaNumero.addEventListener('input', (e) => {
+        const v = e.target.value.replace(/\D/g, '').slice(0, 16);
+        e.target.value = v.replace(/(\d{4})(?=\d)/g, '$1 ');
+    });
+
+    // Máscara: vencimiento MM/AA con la pleca automática
+    const tarjetaVence = document.getElementById('tarjeta_vence');
+    tarjetaVence.addEventListener('input', (e) => {
+        let v = e.target.value.replace(/\D/g, '').slice(0, 4);
+        if (v.length >= 3) v = v.slice(0, 2) + '/' + v.slice(2);
+        e.target.value = v;
+    });
+    tarjetaVence.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && e.target.value.endsWith('/')) {
+            e.target.value = e.target.value.slice(0, -1);
+        }
+    });
+
+    // Solo números en el CVV
+    document.getElementById('tarjeta_cvv').addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '');
+    });
+    
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (form.dataset.enviando === '1') return;   // protege contra doble clic
