@@ -56,11 +56,16 @@
             </div>
         </div>
         <div class="left-custom-menu-adp-wrap comment-scrollbar">
+            <div class="admin-module-search" role="search" aria-label="Buscar módulos del menú">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" id="adminModuleSearch" placeholder="Buscar módulo..."
+                       aria-label="Buscar módulo" aria-controls="menu1" autocomplete="off">
+            </div>
             <div class="admin-menu-label mini-click-non">Espacio de trabajo</div>
             <nav class="sidebar-nav left-sidebar-menu-pro" aria-label="Módulos">
                 <ul class="metismenu" id="menu1">
                     @foreach ($menu as $item)
-                        <li class="{{ request()->routeIs($item['route'] === 'admin.index' ? 'admin.index' : str_replace('.index', '.*', $item['route'])) ? 'active' : '' }}">
+                        <li data-module-label="{{ $item['label'] }}" class="{{ request()->routeIs($item['route'] === 'admin.index' ? 'admin.index' : str_replace('.index', '.*', $item['route'])) ? 'active' : '' }}">
                             @if (Route::has($item['route']))
                                 <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}" @if(request()->routeIs($item['route'] === 'admin.index' ? 'admin.index' : str_replace('.index', '.*', $item['route']))) aria-current="page" @endif>
                                     <i class="bi big-icon {{ $item['icon'] }} icon-wrap" aria-hidden="true"></i>
@@ -76,6 +81,7 @@
                         </li>
                     @endforeach
                 </ul>
+                <p class="admin-module-empty" id="adminModuleEmpty" role="status" hidden>No se encontraron módulos.</p>
             </nav>
         </div>
     </nav>
