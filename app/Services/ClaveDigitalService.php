@@ -6,6 +6,8 @@ use App\Models\ClaveDigital;
 use App\Models\Pago;
 use App\Models\ProductoVarianteCompra;
 use App\Models\Sucursal;
+use App\Models\Inventario;
+use App\Models\DetalleVenta;
 use DomainException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -95,7 +97,7 @@ class ClaveDigitalService
                 $insertados += ClaveDigital::query()->insertOrIgnore($filas);
             }
         });
-
+        $this->sincronizarInventario($varianteId, $sucursalId);
         return [
             'recibidos' => count($crudos),
             'insertados' => $insertados,
@@ -163,7 +165,7 @@ class ClaveDigitalService
                     'fecha_venta' => now(),
                 ]);
             }
-
+            $this->sincronizarInventario($varianteId, $sucursalId);
             return $claves;
         });
     }
@@ -171,14 +173,26 @@ class ClaveDigitalService
     /** Devuelve a "Disponible" las claves de un detalle que no han sido reveladas. */
     public function liberar(int $detalleVentaId): int
     {
-        return ClaveDigital::where('venta_detalle_id', $detalleVentaId)
-            ->where('estado', ClaveDigital::VENDIDA)
-            ->whereNull('revelada_at')
-            ->update([
-                'estado' => ClaveDigital::DISPONIBLE,
-                'venta_detalle_id' => null,
-                'fecha_venta' => null,
-            ]);
+    $consulta = ClaveDigital::where('venta_detalle_id', $detalleVentaId)
+        ->where('estado', ClaveDigital::VENDIDA)
+        ->whereNull('revelada_at');
+
+    $pares = (clone $consulta)->get(['producto_variante_id', 'sucursal_id'])
+        ->unique(fn ($c) => $c->producto_variante_id.'-'.$c->sucursal_id);
+
+    $n = $consulta->update([
+        'estado' => ClaveDigital::DISPONIBLE,
+        'venta_detalle_id' => null,
+        'fecha_venta' => null,
+    ]);
+
+    foreach ($pares as $p) {
+        if ($p->sucursal_id) {
+            $this->sincronizarInventario($p->producto_variante_id, $p->sucursal_id);
+        }
+    }
+
+    return $n;
     }
 
         /* ---------------------------------------------------------------
@@ -225,5 +239,31 @@ class ClaveDigitalService
         }
 
         return $clave->descifrar();
+    }
+
+    public function sincronizarInventario(int $varianteId, int $sucursalId): void
+    {
+        $disponibles = ClaveDigital::disponibles()
+        ->where('producto_variante_id', $varianteId)
+        ->where('sucursal_id', $sucursalId)
+        ->count();
+
+        Inventario::updateOrCreate(
+        ['sucursal_id' => $sucursalId, 'producto_variante_id' => $varianteId],
+        ['stock' => $disponibles]
+        );
+    }
+    public function juegosFisicosDeUsuario(int $usuarioId)
+    {
+    return DetalleVenta::query()
+        ->whereHas('variante', fn ($q) => $q->where('formato', 1))
+        ->whereHas('venta', function ($venta) use ($usuarioId) {
+            $venta->where('usuario_id', $usuarioId)
+                ->whereIn('estado', self::ESTADOS_VENTA_ENTREGABLES)
+                ->whereHas('pagos', fn ($p) => $p->where('estado', Pago::APROBADO));
+        })
+        ->with('venta')
+        ->orderByDesc('id')
+        ->get();
     }
 }
