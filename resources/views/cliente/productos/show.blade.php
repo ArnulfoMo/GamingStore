@@ -35,7 +35,7 @@
                     <label class="variant-label" for="productVariantSelect">Elige una presentación</label>
                     <select id="productVariantSelect" class="game-variant-select">
                         @foreach ($variantes as $opcion)
-                            <option value="{{ $opcion->id }}" data-sku="{{ $opcion->sku }}" data-price="{{ $opcion->precio }}" data-original-price="{{ $opcion->precio_original }}" data-promo="{{ $opcion->promocion }}" data-promo-end="{{ $opcion->vence_promocion }}" data-format="{{ $opcion->formato }}">
+                            <option value="{{ $opcion->id }}" data-available="{{ $opcion->disponible ? 'true' : 'false' }}" data-stock="{{ $opcion->stock }}" data-sku="{{ $opcion->sku }}" data-price="{{ $opcion->precio }}" data-original-price="{{ $opcion->precio_original }}" data-promo="{{ $opcion->promocion }}" data-promo-end="{{ $opcion->vence_promocion }}" data-format="{{ $opcion->formato }}">
                                 {{ $opcion->nombre_variante ?: 'Presentación '.$loop->iteration }}
                             </option>
                         @endforeach
@@ -43,11 +43,11 @@
                 </div>
             @endif
             @if ($variantes->count() === 1)
-                <span hidden data-product-variant data-id="{{ $variante->id }}" data-sku="{{ $variante->sku }}" data-price="{{ $variante->precio }}" data-original-price="{{ $variante->precio_original }}" data-promo="{{ $variante->promocion }}" data-promo-end="{{ $variante->vence_promocion }}" data-format="{{ $variante->formato }}"></span>
+                <span hidden data-product-variant data-id="{{ $variante->id }}" data-available="{{ $variante->disponible ? 'true' : 'false' }}" data-stock="{{ $variante->stock }}" data-sku="{{ $variante->sku }}" data-price="{{ $variante->precio }}" data-original-price="{{ $variante->precio_original }}" data-promo="{{ $variante->promocion }}" data-promo-end="{{ $variante->vence_promocion }}" data-format="{{ $variante->formato }}"></span>
             @endif
             <div class="game-availability">
                 <span class="availability-check" aria-hidden="true">✓</span>
-                <span>Disponible</span>
+                <span id="productVariantAvailability">{{ $variante->disponible ? 'En stock · '.$variante->stock.' unidades' : 'Agotado' }}</span>
                 <strong>SKU: <span id="productVariantSku">{{ $variante->sku }}</span></strong>
             </div>
 
@@ -64,8 +64,8 @@
                  data-login-url="{{ route('login') }}"
                  data-csrf="{{ csrf_token() }}"
                  data-authenticated="{{ auth()->check() ? 'true' : 'false' }}">
-                <button class="game-buy-button" type="button" data-purchase-action="buy">Comprar ahora</button>
-                <button class="game-cart-button" type="button" data-purchase-action="cart">Agregar al carrito</button>
+                <button class="game-buy-button" type="button" data-purchase-action="buy" @disabled(! $variante->disponible)>Comprar ahora</button>
+                <button class="game-cart-button" type="button" data-purchase-action="cart" @disabled(! $variante->disponible)>Agregar al carrito</button>
                 <button class="game-wishlist-button" type="button" data-purchase-action="wishlist" aria-label="Guardar en lista de deseos" aria-pressed="false"><span aria-hidden="true">♡</span> Guardar en lista de deseos</button>
                 <p class="purchase-feedback" data-purchase-feedback role="status" aria-live="polite" hidden></p>
             </div>

@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Carrito;
-use App\Models\Inventario;
 use App\Models\Producto_variantes;
 use App\Models\Productos;
 use App\Services\PrecioPromocionalService;
+use App\Services\InventarioService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -23,18 +23,7 @@ class CarritoController extends Controller
 
     private function obtenerStockDisponible(Producto_variantes $variante, ?int $sucursalId = null): ?int
     {
-        if ((int) $variante->formato === 2) {
-            return null;
-        }
-
-        if ($sucursalId) {
-            return (int) Inventario::where('producto_variante_id', $variante->id)
-                ->where('sucursal_id', $sucursalId)
-                ->value('stock');
-        }
-
-        return (int) Inventario::where('producto_variante_id', $variante->id)
-            ->sum('stock');
+        return app(InventarioService::class)->stockVariante($variante->id, $sucursalId);
     }
 
     private function armarResumen(PrecioPromocionalService $preciosPromocionales, ?int $sucursalId = null): array
@@ -69,16 +58,10 @@ class CarritoController extends Controller
         $varianteIds = $detalles->pluck('variante.id');
         $precios = $preciosPromocionales->paraVariantes($varianteIds);
 
-        $stocksPorVariante = $sucursalId
-            ? Inventario::whereIn('producto_variante_id', $varianteIds)
-                ->where('sucursal_id', $sucursalId)
-                ->pluck('stock', 'producto_variante_id')
-            : Inventario::whereIn('producto_variante_id', $varianteIds)
-                ->selectRaw('producto_variante_id, SUM(stock) as total_stock')
-                ->groupBy('producto_variante_id')
-                ->pluck('total_stock', 'producto_variante_id');
+        $stocksPorVariante = app(InventarioService::class)->stocksPorVariante($varianteIds, $sucursalId);
+        $preventas = app(InventarioService::class)->preventas($varianteIds);
 
-        $items = $detalles->map(function ($d) use ($productos, $videojuegosActivos, $precios, $stocksPorVariante) {
+        $items = $detalles->map(function ($d) use ($productos, $videojuegosActivos, $precios, $stocksPorVariante, $preventas) {
             $v = $d['variante'];
             $prod = $productos[$v->producto_id] ?? null;
 
@@ -101,7 +84,7 @@ class CarritoController extends Controller
             ];
             $precio = $precioPromo['precio'];
 
-            $stockDisponible = (int) $v->formato === 2
+            $stockDisponible = $preventas->has($v->id)
                 ? null
                 : (int) ($stocksPorVariante[$v->id] ?? 0);
 
@@ -117,6 +100,10 @@ class CarritoController extends Controller
                 } else {
                     $mensajeEstado = 'Esta variante está desactivada actualmente (se mantiene en tu carrito).';
                 }
+            } elseif ($stockDisponible !== null && $stockDisponible <= 0) {
+                $mensajeEstado = 'Este producto está agotado actualmente.';
+            } elseif ($stockDisponible !== null && $cantActual > $stockDisponible) {
+                $mensajeEstado = "Solo hay {$stockDisponible} unidades disponibles. Reduce la cantidad antes de pagar.";
             } elseif ($llegoAlMaximo) {
                 $mensajeEstado = "Alcanzaste el límite de stock disponible ({$stockDisponible} unidades).";
             }

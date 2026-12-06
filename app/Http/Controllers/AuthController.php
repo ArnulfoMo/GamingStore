@@ -9,6 +9,7 @@ use App\Models\Carrito;
 use App\Models\Producto_variantes;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\InventarioService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -89,12 +90,22 @@ class AuthController extends Controller
         $variantes = Producto_variantes::where('activo', 1)
             ->whereIn('id', array_keys($cantidades))->pluck('id');
 
-        DB::transaction(function () use ($variantes, $cantidades) {
+        $stocks = app(InventarioService::class)->stocksPorVariante($variantes);
+        $preventas = app(InventarioService::class)->preventas($variantes);
+
+        DB::transaction(function () use ($variantes, $cantidades, $stocks, $preventas) {
             $carrito = Carrito::firstOrCreate(['usuario_id' => Auth::id(), 'estado' => 1]);
 
             foreach ($variantes as $id) {
+                $stock = $preventas->has($id) ? null : (int) $stocks->get($id, 0);
+                if ($stock !== null && $stock <= 0) {
+                    continue;
+                }
                 $detalle = $carrito->detalles()->firstOrNew(['producto_variante_id' => $id]);
                 $detalle->cantidad = min(($detalle->cantidad ?? 0) + $cantidades[$id], 10);
+                if ($stock !== null) {
+                    $detalle->cantidad = min($detalle->cantidad, $stock);
+                }
                 $detalle->save();
             }
         });

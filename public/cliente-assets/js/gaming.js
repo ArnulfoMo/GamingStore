@@ -212,9 +212,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         <h3 class="product-name">${nombre}</h3>
                         <div class="product-meta">${plataformas}</div>
                         <div class="product-price">${promocion}<span class="${clasesPrecio}">Desde L ${money(producto.precio)}</span><small>${formatos}</small></div>
-                        <span class="catalog-product-action">Ver ${esJuego ? 'juego' : 'producto'} <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
                     </div>
                 </a>
+                <div class="catalog-card-actions">
+                    ${producto.agotado ? '<span class="catalog-stock-label">Agotado</span>' : ''}
+                    ${esJuego ? `<button type="button" class="catalog-buy-button" data-quick-purchase="buy" data-product-id="${encodeURIComponent(producto.id)}" ${producto.agotado ? 'disabled' : ''}>Comprar ahora</button>
+                    <button type="button" data-quick-purchase="cart" data-product-id="${encodeURIComponent(producto.id)}" ${producto.agotado ? 'disabled' : ''}><i class="fas fa-cart-plus" aria-hidden="true"></i> Agregar al carrito</button>` : ''}
+                    <a href="${href}">Ver ${esJuego ? 'juego' : 'producto'} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                </div>
             </article>`;
         }).join('');
 
@@ -396,6 +401,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const gameFormat = document.getElementById('gameFormat');
     const productVariantSelect = document.getElementById('productVariantSelect');
 
+    function updatePurchaseAvailability(available) {
+        document.querySelectorAll('[data-purchase-action="buy"], [data-purchase-action="cart"]').forEach((button) => {
+            button.disabled = !available;
+        });
+        const summary = document.querySelector('.game-availability');
+        summary?.classList.toggle('is-unavailable', !available);
+        const mark = summary?.querySelector('.availability-check');
+        if (mark) mark.textContent = available ? '✓' : '×';
+    }
+
     function updateGameVariant() {
         if (!gameOptions) return;
         const option = [...gameOptions.options].find((item) =>
@@ -414,29 +429,34 @@ document.addEventListener('DOMContentLoaded', () => {
         if (price) price.textContent = 'L ' + Number(option.dataset.price).toLocaleString('es-HN', { minimumFractionDigits: 2 });
         if (summary) summary.textContent = option.dataset.platform + ' · ' + option.dataset.edition + ' · ' + (option.dataset.format === 'Digital' ? 'Descarga digital' : 'Formato físico');
         if (availability) availability.textContent = option.dataset.availability;
+        updatePurchaseAvailability(option.dataset.available === 'true');
     }
     [gamePlatform, gameEdition, gameFormat].forEach((select) => select?.addEventListener('change', updateGameVariant));
     updateGameVariant();
 
     function updateProductVariant() {
-        const option = productVariantSelect?.selectedOptions[0];
+        const option = productVariantSelect?.selectedOptions[0] || document.querySelector('[data-product-variant]');
         if (!option) return;
         const sku = document.getElementById('productVariantSku');
         const price = document.getElementById('productVariantPrice');
         if (sku) sku.textContent = option.dataset.sku || '';
         if (price) price.textContent = 'L ' + Number(option.dataset.price).toLocaleString('es-HN', { minimumFractionDigits: 2 });
+        const availability = document.getElementById('productVariantAvailability');
+        const available = option.dataset.available === 'true';
+        if (availability) availability.textContent = available ? `En stock · ${option.dataset.stock} unidades` : 'Agotado';
+        updatePurchaseAvailability(available);
     }
     productVariantSelect?.addEventListener('change', updateProductVariant);
     updateProductVariant();
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-    const actions = document.querySelector('[data-purchase-actions]');
-    if (!actions) return;
+    if (!document.querySelector('[data-purchase-actions]')) return;
 
-    const feedback = actions.querySelector('[data-purchase-feedback]');
+    function selectedVariantId(actions) {
+        const quickVariant = actions.closest('.modal')?.querySelector('[data-variant-select]');
+        if (quickVariant) return quickVariant.value;
 
-    function selectedVariantId() {
         const gameVariant = document.getElementById('gameVariantData');
         if (gameVariant) return gameVariant.value;
 
@@ -446,7 +466,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return document.querySelector('[data-product-variant]')?.dataset.id || '';
     }
 
-    function showFeedback(message, error = false) {
+    function showFeedback(actions, message, error = false) {
+        const feedback = actions.querySelector('[data-purchase-feedback]');
         if (!feedback) return;
         feedback.textContent = message;
         feedback.hidden = !message;
@@ -460,9 +481,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    actions.addEventListener('click', async (event) => {
+    document.addEventListener('click', async (event) => {
         const button = event.target.closest('[data-purchase-action]');
         if (!button || button.disabled) return;
+        const actions = button.closest('[data-purchase-actions]');
+        if (!actions) return;
 
         const action = button.dataset.purchaseAction;
         if (action === 'wishlist' && actions.dataset.authenticated !== 'true') {
@@ -470,15 +493,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const variantId = selectedVariantId();
+        const variantId = selectedVariantId(actions);
         if (!variantId) {
-            showFeedback('Selecciona una presentación disponible.', true);
+            showFeedback(actions, 'Selecciona una presentación disponible.', true);
             return;
         }
 
         const url = action === 'wishlist' ? actions.dataset.wishlistUrl : actions.dataset.cartUrl;
+        let soldOut = false;
         button.disabled = true;
-        showFeedback('Procesando…');
+        showFeedback(actions, 'Procesando…');
 
         try {
             const response = await fetch(url, {
@@ -497,6 +521,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (!response.ok) {
+                if (action !== 'wishlist' && result.stock_disponible === 0) {
+                    soldOut = true;
+                    actions.querySelectorAll('[data-purchase-action="buy"], [data-purchase-action="cart"]').forEach((item) => { item.disabled = true; });
+                }
                 const validationMessage = result.errors ? Object.values(result.errors).flat().join(' ') : '';
                 throw new Error(validationMessage || result.message || 'No se pudo completar la acción. Inténtalo de nuevo.');
             }
@@ -506,19 +534,82 @@ document.addEventListener('DOMContentLoaded', () => {
                 button.classList.add('is-saved');
                 button.setAttribute('aria-pressed', 'true');
                 button.innerHTML = '<span aria-hidden="true">♥</span> Guardado en lista de deseos';
-                showFeedback('Se agregó a tu lista de deseos.');
+                showFeedback(actions, 'Se agregó a tu lista de deseos.');
             } else {
                 updateCount('.js-cart-count', result.cantidad);
-                showFeedback('Se agregó al carrito.');
+                showFeedback(actions, 'Se agregó al carrito.');
                 if (action === 'buy') {
                     window.location.assign(actions.dataset.checkoutUrl);
                     return;
                 }
             }
         } catch (error) {
-            showFeedback(error.message, true);
+            showFeedback(actions, error.message, true);
         } finally {
-            button.disabled = false;
+            button.disabled = soldOut;
         }
+    });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('compraRapida');
+    if (!modal) return;
+
+    const title = document.getElementById('compraRapidaJuego');
+    const select = document.getElementById('compraRapidaVariante');
+    const confirm = document.getElementById('compraRapidaConfirmar');
+    const feedback = modal.querySelector('[data-purchase-feedback]');
+    let requestNumber = 0;
+
+    modal.addEventListener('hidden.bs.modal', () => { requestNumber++; });
+    document.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-quick-purchase]');
+        if (!button || button.disabled) return;
+
+        const currentRequest = ++requestNumber;
+        title.textContent = button.closest('.product').querySelector('.product-name').textContent;
+        select.replaceChildren(new Option('Cargando presentaciones…', ''));
+        select.disabled = true;
+        confirm.disabled = true;
+        confirm.dataset.purchaseAction = button.dataset.quickPurchase;
+        confirm.textContent = button.dataset.quickPurchase === 'buy' ? 'Comprar ahora' : 'Agregar al carrito';
+        feedback.hidden = true;
+        bootstrap.Modal.getOrCreateInstance(modal).show();
+
+        try {
+            const response = await fetch(`${modal.dataset.variantsBase}/${encodeURIComponent(button.dataset.productId)}`, {
+                headers: { Accept: 'application/json' },
+            });
+            const result = await response.json().catch(() => ({}));
+            if (currentRequest !== requestNumber) return;
+            if (!response.ok || !Array.isArray(result.data?.variantes)) {
+                throw new Error(result.message || 'No se pudieron cargar las presentaciones.');
+            }
+
+            select.replaceChildren(new Option('Selecciona una presentación', ''));
+            result.data.variantes.forEach((variant) => {
+                const price = Number(variant.precio).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const name = variant.nombre || `${variant.plataforma?.nombre || 'Sin plataforma'} · ${variant.formato}`;
+                const option = new Option(`${name} — L ${price}${variant.disponible ? '' : ' · Agotado'}`, variant.id);
+                option.disabled = !variant.disponible;
+                select.add(option);
+            });
+            const available = result.data.variantes.filter((variant) => variant.disponible);
+            select.disabled = available.length === 0;
+            if (available.length === 1) {
+                select.value = String(available[0].id);
+                confirm.disabled = false;
+            }
+            if (!available.length) throw new Error('Este juego está agotado actualmente.');
+        } catch (error) {
+            if (currentRequest !== requestNumber) return;
+            feedback.textContent = error.message;
+            feedback.classList.add('is-error');
+            feedback.hidden = false;
+        }
+    });
+    select.addEventListener('change', () => {
+        confirm.disabled = !select.value || select.selectedOptions[0].disabled;
+        feedback.hidden = true;
     });
 });

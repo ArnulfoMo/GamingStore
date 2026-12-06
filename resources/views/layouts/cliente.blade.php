@@ -188,6 +188,9 @@
 </button>
 
 <!-- Scripts -->
+@if (request()->routeIs('inicio', 'tienda.catalogo'))
+    @include('cliente.partials.compra-rapida')
+@endif
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ asset('cliente-assets/js/gaming.js') }}?v={{ filemtime(public_path('cliente-assets/js/gaming.js')) }}"></script>
 

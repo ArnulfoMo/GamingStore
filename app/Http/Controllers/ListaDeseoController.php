@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Carrito;
-use App\Models\Inventario;
 use App\Models\ListaDeseo;
 use App\Models\Productos;
 use App\Models\Producto_variantes;
 use App\Services\PrecioPromocionalService;
+use App\Services\InventarioService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -46,14 +46,10 @@ class ListaDeseoController extends Controller
             }
         }
 
-        $stocksPorVariante = ! empty($ids) && Schema::hasTable('inventario')
-            ? Inventario::whereIn('producto_variante_id', $ids)
-                ->selectRaw('producto_variante_id, SUM(stock) as total_stock')
-                ->groupBy('producto_variante_id')
-                ->pluck('total_stock', 'producto_variante_id')
-            : collect();
+        $stocksPorVariante = app(InventarioService::class)->stocksPorVariante($ids);
+        $preventas = app(InventarioService::class)->preventas($ids);
 
-        $items = $deseos->map(function ($d) use ($productos, $nombres, $promos, $videojuegosActivos, $stocksPorVariante) {
+        $items = $deseos->map(function ($d) use ($productos, $nombres, $promos, $videojuegosActivos, $stocksPorVariante, $preventas) {
             $v = $d->variante;
             $prod = $productos[$v->producto_id] ?? null;
 
@@ -68,7 +64,7 @@ class ListaDeseoController extends Controller
 
             $desactivado = ! $varianteActiva || ! $productoActivo || ! $videojuegoActivo;
 
-            $stockDisponible = (int) $v->formato === 2
+            $stockDisponible = $preventas->has($v->id)
                 ? null
                 : (int) ($stocksPorVariante[$v->id] ?? 0);
 
@@ -192,9 +188,7 @@ class ListaDeseoController extends Controller
             return response()->json(['message' => 'Este producto ya no está disponible.'], 422);
         }
 
-        $stockDisponible = (int) $variante->formato === 2
-            ? null
-            : (int) Inventario::where('producto_variante_id', $variante->id)->sum('stock');
+        $stockDisponible = app(InventarioService::class)->stockVariante($variante->id);
 
         if ($stockDisponible !== null && $stockDisponible <= 0) {
             return response()->json(['message' => 'No hay stock disponible para este producto.'], 422);

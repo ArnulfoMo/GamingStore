@@ -397,7 +397,25 @@ html:has(.header-search:focus-within) { scroll-padding-top: 0; }
 .catalog-page .cover-title{display:none}
 .catalog-page .product-name{color:#f3eff8}
 .catalog-page .product-price{margin-top:auto;padding-top:16px}
-.catalog-product-action{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;padding:9px 12px;border:1px solid #4b4357;border-radius:8px;font-size:.8rem;font-weight:600;color:#e3d5f5}
+.product{display:flex;flex-direction:column}
+.product .product-link{height:auto;flex:1}
+.catalog-card-actions{display:grid;gap:8px;padding:0 16px 16px}
+.catalog-card-actions button,.catalog-card-actions a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px;border:1px solid #51445f;border-radius:8px;background:transparent;color:#e8d9fa;font:600 .8rem 'Source Sans 3',sans-serif;text-align:center;text-decoration:none}
+.catalog-card-actions .catalog-buy-button{background:#9146ff;border-color:#9146ff;color:#fff}
+.catalog-card-actions button:hover,.catalog-card-actions a:hover{background:#362447;color:#fff}
+.catalog-card-actions .catalog-buy-button:hover{background:#a264ff}
+.catalog-card-actions button:disabled,.game-purchase-actions button:disabled{opacity:.5;cursor:not-allowed}
+.catalog-stock-label{color:#ff9ba6;font-size:.85rem;font-weight:700}
+.game-availability.is-unavailable{background:#351a22;color:#ffc0c8}
+.game-availability.is-unavailable .availability-check{background:#e06072;color:#fff}
+.catalog-list-view .catalog-stock-label{grid-column:1/-1}
+.catalog-list-view .catalog-card-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+#compraRapida .modal-content{background:#19181d;color:#efeff1;border:1px solid #493953;border-radius:16px}
+#compraRapida .modal-header{border-color:#3a3242}
+#compraRapida .form-select{background-color:#111114;border-color:#51445f;color:#efeff1}
+#compraRapida p{color:#c8c0d1}
+#compraRapida .purchase-feedback{color:#75efc8}
+#compraRapida .purchase-feedback.is-error{color:#ff8e9b}
 .catalog-list-view .product-grid{grid-template-columns:1fr}
 .catalog-list-view .product-link{display:grid;grid-template-columns:220px minmax(0,1fr)}
 .catalog-list-view .cover{aspect-ratio:auto;min-height:220px;height:100%}

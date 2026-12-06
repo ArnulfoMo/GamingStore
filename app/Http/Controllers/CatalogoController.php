@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\PrecioPromocionalService;
+use App\Services\InventarioService;
 use App\Support\AliasBusquedaCatalogo;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -48,28 +49,21 @@ class CatalogoController extends Controller
         $variantes = DB::table('producto_variantes as pv')
             ->leftJoin('plataformas as pl', 'pl.id', '=', 'pv.plataforma_id')
             ->leftJoin('ediciones as e', 'e.id', '=', 'pv.edicion_id')
-            ->leftJoin('inventario as i', 'i.producto_variante_id', '=', 'pv.id')
             ->where('pv.producto_id', $productoId)->where('pv.activo', 1)
-            ->groupBy('pv.id', 'pv.nombre_variante', 'pv.sku', 'pv.formato', 'pv.precio', 'pv.fecha_disponibilidad', 'pl.nombre', 'e.nombre')
             ->orderBy('pl.nombre')->orderBy('e.nombre')
             ->get([
                 'pv.id', 'pv.nombre_variante', 'pv.sku', 'pv.formato', 'pv.precio', 'pv.fecha_disponibilidad',
                 'pl.nombre as plataforma', 'e.nombre as edicion',
-                DB::raw('COALESCE(SUM(i.stock), 0) as stock'),
             ]);
 
-        $clavesDisponibles = DB::table('claves_digitales')
-            ->whereIn('producto_variante_id', $variantes->where('formato', 2)->pluck('id'))
-            ->where('estado', 1)
-            ->select('producto_variante_id', DB::raw('COUNT(*) as cantidad'))
-            ->groupBy('producto_variante_id')
-            ->pluck('cantidad', 'producto_variante_id');
+        $stocks = app(InventarioService::class)->stocksPorVariante($variantes->pluck('id'));
+        $preventas = app(InventarioService::class)->preventas($variantes->pluck('id'));
 
         $precios = $preciosPromocionales->paraVariantes($variantes);
-        $variantes->each(function ($variante) use ($precios, $clavesDisponibles) {
-            $variante->stock = (int) $variante->formato === 2
-                ? (int) $clavesDisponibles->get($variante->id, 0)
-                : (int) $variante->stock;
+        $variantes->each(function ($variante) use ($precios, $stocks, $preventas) {
+            $variante->stock = (int) $stocks->get($variante->id, 0);
+            $variante->preventa = $preventas->has($variante->id);
+            $variante->disponible = $variante->stock > 0 || $variante->preventa;
             $precio = $precios[$variante->id] ?? ['precio' => (float) $variante->precio, 'precio_original' => (float) $variante->precio, 'promocion' => null, 'vence' => null];
             $variante->precio_original = $precio['precio_original'];
             $variante->precio = $precio['precio'];
@@ -102,6 +96,8 @@ class CatalogoController extends Controller
             ->paginate(12)->withQueryString();
 
         $productos->getCollection()->transform(fn ($producto) => $this->prepararImagen($producto));
+        $agotados = app(InventarioService::class)->productosAgotados($productos->pluck('id'));
+        $productos->each(function ($producto) use ($agotados) { $producto->agotado = in_array($producto->id, $agotados); });
 
         if (request()->ajax()) {
             return view('cliente.partials.catalog-results', compact('productos'))->render();
@@ -202,6 +198,8 @@ class CatalogoController extends Controller
         $productos = $this->consultaProductos($plataforma, $filtrosPlataforma, $busqueda, $generoSeleccionado, $formato, $esrb, $soloOfertas, $soloNuevos, $categoriaSeleccionada, $desarrolladorSeleccionado, $soloPreventas)
             ->paginate(12)->withQueryString();
         $productos->getCollection()->transform(fn ($producto) => $this->prepararImagen($producto));
+        $agotados = app(InventarioService::class)->productosAgotados($productos->pluck('id'));
+        $productos->each(function ($producto) use ($agotados) { $producto->agotado = in_array($producto->id, $agotados); });
         $categorias = DB::table('categorias')->where('activo', 1)->orderBy('nombre')->get(['id', 'nombre']);
         $generos = DB::table('generos')->orderBy('nombre')->get(['id', 'nombre']);
         $desarrolladores = DB::table('desarrolladores')->orderBy('nombre')->get(['id', 'nombre']);

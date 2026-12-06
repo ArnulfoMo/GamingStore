@@ -13,13 +13,13 @@
     $fechaPrimeraVariante = $primeraVariante?->fecha_disponibilidad
         ? \Illuminate\Support\Carbon::parse($primeraVariante->fecha_disponibilidad)
         : null;
-    $disponibilidadPrimeraVariante = $fechaPrimeraVariante && $fechaPrimeraVariante->isFuture()
+    $disponibilidadPrimeraVariante = $primeraVariante?->preventa ? 'Disponible en preventa' : ($fechaPrimeraVariante && $fechaPrimeraVariante->isFuture() && $primeraVariante?->disponible
         ? 'Disponible desde '.$fechaPrimeraVariante->format('d/m/Y')
         : ($primeraVariante && $primeraVariante->stock > 0
             ? ((int) $primeraVariante->formato === 2
                 ? $primeraVariante->stock.' claves disponibles'
                 : 'En stock · '.$primeraVariante->stock.' unidades')
-            : 'Agotado');
+            : 'Agotado'));
 @endphp
 
 <div class="game-detail-page">
@@ -126,15 +126,16 @@
                                 $formatoNombre = (int) $variante->formato === 2 ? 'Digital' : 'Físico';
                                 $stockDisponible = (int) $variante->stock > 0;
                                 $fechaVariante = $variante->fecha_disponibilidad ? \Illuminate\Support\Carbon::parse($variante->fecha_disponibilidad) : null;
-                                $disponibilidad = $fechaVariante && $fechaVariante->isFuture()
+                                $disponibilidad = $variante->preventa ? 'Disponible en preventa' : ($fechaVariante && $fechaVariante->isFuture() && $variante->disponible
                                     ? 'Disponible desde '.$fechaVariante->format('d/m/Y')
                                     : ($stockDisponible
                                         ? ((int) $variante->formato === 2
                                             ? $variante->stock.' claves disponibles'
                                             : 'En stock · '.$variante->stock.' unidades')
-                                        : 'Agotado');
+                                        : 'Agotado'));
                             @endphp
                             <option value="{{ $variante->id }}"
+                                    data-available="{{ $variante->disponible ? 'true' : 'false' }}"
                                     data-price="{{ $variante->precio }}"
                                     data-original-price="{{ $variante->precio_original }}"
                                     data-promo="{{ $variante->promocion }}"
@@ -168,10 +169,10 @@
                          data-login-url="{{ route('login') }}"
                          data-csrf="{{ csrf_token() }}"
                          data-authenticated="{{ auth()->check() ? 'true' : 'false' }}">
-                        <button class="game-buy-button" type="button" data-purchase-action="buy">
+                        <button class="game-buy-button" type="button" data-purchase-action="buy" @disabled(! $primeraVariante->disponible)>
                             {{ $producto->es_preventa ? 'Reservar preventa' : 'Comprar ahora' }}
                         </button>
-                        <button class="game-cart-button" type="button" data-purchase-action="cart">Agregar al carrito</button>
+                        <button class="game-cart-button" type="button" data-purchase-action="cart" @disabled(! $primeraVariante->disponible)>Agregar al carrito</button>
                         <button class="game-wishlist-button" type="button" data-purchase-action="wishlist" aria-label="Guardar en lista de deseos" aria-pressed="false"><span aria-hidden="true">♡</span> Guardar en lista de deseos</button>
                         <p class="purchase-feedback" data-purchase-feedback role="status" aria-live="polite" hidden></p>
                     </div>
