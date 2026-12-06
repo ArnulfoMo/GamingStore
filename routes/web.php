@@ -24,6 +24,7 @@ use App\Http\Controllers\FacturasController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogoController::class, 'index'])->name('inicio');
+Route::get('/catalogo', [CatalogoController::class, 'catalogo'])->name('tienda.catalogo');
 Route::get('/juegos/{productoId}', [CatalogoController::class, 'show'])->whereNumber('productoId')->name('tienda.videojuegos.show');
 Route::get('/productos/{producto}', [ProductoDetalleController::class, 'show'])->whereNumber('producto')->name('tienda.productos.show');
 

@@ -64,7 +64,7 @@
                 <span>Subtotal</span><strong id="cart-subtotal">L 0.00</strong>
             </div>
             <a href="{{ route('carrito.index') }}" class="btn btn-outline-secondary w-100 mb-2">Ver carrito</a>
-            <a href="{{ route('checkout.index') }}" class="btn btn-brand w-100">Ir al pago</a>
+            <a href="{{ route('checkout.index') }}" data-checkout-url="{{ route('checkout.index') }}" data-cart-checkout class="btn btn-brand w-100">Ir al pago</a>
         </div>
     </div>
 </div>
@@ -136,6 +136,7 @@
         lista.innerHTML = '';
 
         carrito.items.forEach(it => {
+            const sinMasStock = it.desactivado || (it.stock_disponible !== null && Number(it.cantidad) >= Number(it.stock_disponible));
             const fila = document.createElement('div');
             fila.className = 'd-flex justify-content-between gap-3 border-bottom py-3';
             fila.innerHTML = `
@@ -150,7 +151,7 @@
                         <div class="btn-group btn-group-sm" role="group" aria-label="Cantidad">
                             <button type="button" class="btn btn-outline-light" aria-label="Quitar una unidad" data-accion="menos" data-id="${esc(String(it.id))}" data-cant="${it.cantidad}">-</button>
                             <span class="btn disabled">${it.cantidad}</span>
-                            <button type="button" class="btn btn-outline-light" aria-label="Agregar una unidad" data-accion="mas" data-id="${esc(String(it.id))}" data-cant="${it.cantidad}">+</button>
+                            <button type="button" class="btn btn-outline-light" aria-label="Agregar una unidad" data-accion="mas" data-id="${esc(String(it.id))}" data-cant="${it.cantidad}" ${sinMasStock ? 'disabled' : ''}>+</button>
                         </div>
                         <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Quitar del carrito" data-accion="quitar" data-id="${esc(String(it.id))}">
                             <i class="fas fa-trash-can" aria-hidden="true"></i>
@@ -168,6 +169,13 @@
         document.getElementById('cart-vacio').classList.toggle('d-none', hay);
         document.getElementById('cart-pie').classList.toggle('d-none', !hay);
         document.getElementById('cart-subtotal').textContent = dinero(carrito.subtotal);
+        const bloqueado = carrito.items.some(it => it.desactivado || (it.stock_disponible !== null && Number(it.cantidad) > Number(it.stock_disponible)));
+        document.querySelectorAll('[data-cart-checkout]').forEach(pago => {
+            pago.classList.toggle('disabled', bloqueado);
+            pago.setAttribute('aria-disabled', String(bloqueado));
+            if (bloqueado) pago.removeAttribute('href');
+            else pago.setAttribute('href', pago.dataset.checkoutUrl);
+        });
         contadores(carrito.cantidad);
     }
 

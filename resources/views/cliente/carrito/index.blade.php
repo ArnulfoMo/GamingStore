@@ -45,7 +45,7 @@
                 </div>
                 <small class="text-muted">El ISV y el costo de envío se calculan en el pago.</small>
             </div>
-            <a href="{{ route('checkout.index') }}" class="btn btn-brand btn-lg">
+            <a href="{{ route('checkout.index') }}" data-checkout-url="{{ route('checkout.index') }}" id="carritoCheckout" class="btn btn-brand btn-lg">
                 Ir al pago<i class="fas fa-arrow-right ms-2" aria-hidden="true"></i>
             </a>
         </div>
@@ -163,6 +163,12 @@ function pintar(carrito) {
     document.getElementById('vacio').classList.toggle('d-none', hayItems);
     document.getElementById('subtotal').textContent = dinero(carrito.subtotal);
     document.getElementById('cantidad').textContent = carrito.cantidad;
+    const bloqueado = carrito.items.some(it => it.desactivado || (it.stock_disponible !== null && Number(it.cantidad) > Number(it.stock_disponible)));
+    const pago = document.getElementById('carritoCheckout');
+    pago.classList.toggle('disabled', bloqueado);
+    pago.setAttribute('aria-disabled', String(bloqueado));
+    if (bloqueado) pago.removeAttribute('href');
+    else pago.setAttribute('href', pago.dataset.checkoutUrl);
 
     document.querySelectorAll('.js-cart-count').forEach(b => {
         b.textContent = carrito.cantidad;

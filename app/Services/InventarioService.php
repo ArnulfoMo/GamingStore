@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Inventario;
 use App\Models\Sucursal;
 use DomainException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class InventarioService
@@ -79,6 +80,58 @@ class InventarioService
         return $faltantes->count();
     }
 
+    public function stocksPorVariante(iterable $varianteIds, ?int $sucursalId = null): Collection
+    {
+        $formatos = DB::table('producto_variantes as pv')
+            ->join('productos as p', 'p.id', '=', 'pv.producto_id')
+            ->leftJoin('videojuegos as v', 'v.id', '=', 'p.videojuego_id')
+            ->whereIn('pv.id', collect($varianteIds)->all())
+            ->where('pv.activo', 1)->where('p.activo', 1)
+            ->where(fn ($q) => $q->whereNull('v.id')->orWhere('v.activo', 1))
+            ->pluck('pv.formato', 'pv.id');
+
+        if ($formatos->isEmpty()) {
+            return collect();
+        }
+
+        $fisicos = DB::table('inventario')->whereIn('producto_variante_id', $formatos->keys())
+            ->when($sucursalId, fn ($q) => $q->where('sucursal_id', $sucursalId))
+            ->groupBy('producto_variante_id')
+            ->selectRaw('producto_variante_id, SUM(stock) as cantidad')
+            ->pluck('cantidad', 'producto_variante_id');
+        $digitales = DB::table('claves_digitales')->whereIn('producto_variante_id', $formatos->keys())
+            ->where('estado', 1)
+            ->when($sucursalId, fn ($q) => $q->where('sucursal_id', $sucursalId))
+            ->groupBy('producto_variante_id')
+            ->selectRaw('producto_variante_id, COUNT(*) as cantidad')
+            ->pluck('cantidad', 'producto_variante_id');
+
+        return $formatos->map(fn ($formato, $id) => (int) ((int) $formato === 2
+            ? ($digitales[$id] ?? 0)
+            : ($fisicos[$id] ?? 0)));
+    }
+
+    public function preventas(iterable $varianteIds): Collection
+    {
+        return DB::table('producto_variantes as pv')
+            ->join('productos as p', 'p.id', '=', 'pv.producto_id')
+            ->join('videojuegos as v', 'v.id', '=', 'p.videojuego_id')
+            ->whereIn('pv.id', collect($varianteIds)->all())
+            ->where('pv.activo', 1)->where('p.activo', 1)->where('v.activo', 1)
+            ->where('v.es_preventa', 1)
+            ->where(fn ($q) => $q->whereNull('v.fecha_lanzamiento')->orWhere('v.fecha_lanzamiento', '>', now()->toDateString()))
+            ->pluck('v.fecha_lanzamiento', 'pv.id');
+    }
+
+    public function stockVariante(int $varianteId, ?int $sucursalId = null): ?int
+    {
+        if ($this->preventas([$varianteId])->has($varianteId)) {
+            return null;
+        }
+
+        return (int) $this->stocksPorVariante([$varianteId], $sucursalId)->get($varianteId, 0);
+    }
+
     /** IDs de productos sin stock en ninguna variante activa. Las preventas no cuentan como agotadas. */
     public function productosAgotados(iterable $productoIds): array
     {
@@ -87,21 +140,13 @@ class InventarioService
             return [];
         }
 
-        $stock = DB::table('producto_variantes as pv')
-            ->leftJoin('inventario as i', 'i.producto_variante_id', '=', 'pv.id')
-            ->whereIn('pv.producto_id', $ids)->where('pv.activo', 1)
-            ->groupBy('pv.producto_id')
-            ->selectRaw('pv.producto_id, COALESCE(SUM(i.stock), 0) as stock')
-            ->pluck('stock', 'producto_id');
+        $variantes = DB::table('producto_variantes')->whereIn('producto_id', $ids)
+            ->where('activo', 1)->get(['id', 'producto_id']);
+        $stocks = $this->stocksPorVariante($variantes->pluck('id'));
+        $preventas = $this->preventas($variantes->pluck('id'));
+        $disponibles = $variantes->filter(fn ($v) => $stocks->get($v->id, 0) > 0 || $preventas->has($v->id))
+            ->pluck('producto_id');
 
-        $preventas = DB::table('productos as p')
-            ->join('videojuegos as v', 'v.id', '=', 'p.videojuego_id')
-            ->whereIn('p.id', $ids)->where('v.es_preventa', 1)
-            ->where(fn ($q) => $q->whereNull('v.fecha_lanzamiento')
-                ->orWhere('v.fecha_lanzamiento', '>', now()->toDateString()))
-            ->pluck('p.id')->all();
-
-        return $ids->filter(fn ($id) => (int) ($stock[$id] ?? 0) <= 0 && ! in_array($id, $preventas))
-            ->values()->all();
+        return $ids->diff($disponibles)->values()->all();
     }
 }

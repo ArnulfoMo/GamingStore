@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Services\PrecioPromocionalService;
+use App\Services\InventarioService;
 use App\Support\AliasBusquedaCatalogo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,10 +17,13 @@ class CatalogoVideojuegosController extends Controller
             'q' => ['sometimes', 'string', 'max:100'],
             'plataforma' => ['sometimes', 'string', 'in:all,pc,playstation,xbox,nintendo'],
             'genero' => ['sometimes', 'integer', 'exists:generos,id'],
+            'categoria' => ['sometimes', 'integer', 'exists:categorias,id'],
+            'desarrollador' => ['sometimes', 'integer', 'exists:desarrolladores,id'],
             'formato' => ['sometimes', 'integer', 'in:1,2'],
             'esrb' => ['sometimes', 'string', 'exists:clasificaciones_esrb,codigo'],
             'ofertas' => ['sometimes', 'boolean'],
             'nuevos' => ['sometimes', 'boolean'],
+            'preventa' => ['sometimes', 'boolean'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
@@ -36,6 +40,18 @@ class CatalogoVideojuegosController extends Controller
         $consulta->where(function ($q) {
             $q->whereNull('v.id')->orWhere('v.activo', 1);
         });
+        if (! empty($filtros['categoria'])) {
+            $consulta->where('p.categoria_id', $filtros['categoria']);
+        }
+        if (! empty($filtros['desarrollador'])) {
+            $consulta->whereExists(function ($sub) use ($filtros) {
+                $sub->selectRaw('1')->from('videojuego_desarrollador as vd')
+                    ->whereColumn('vd.videojuego_id', 'v.id')->where('vd.desarrollador_id', $filtros['desarrollador']);
+            });
+        }
+        if (! empty($filtros['preventa'])) {
+            $consulta->where('v.es_preventa', 1);
+        }
         if (! empty($filtros['q'])) {
             $buscar = trim($filtros['q']);
             $termino = '%' . addcslashes($buscar, '%_\\') . '%';
@@ -129,6 +145,7 @@ class CatalogoVideojuegosController extends Controller
                 'pv.formato', 'pv.precio', 'pv.fecha_disponibilidad',
                 'pl.id as plataforma_id', 'pl.nombre as plataforma',
             ]);
+        $this->agregarDisponibilidad($variantes);
         $precios = $precios->paraVariantes($variantes);
         $variantesPorProducto = $variantes->groupBy('producto_id')->map(
             fn ($filas) => $filas->map(fn ($variante) => $this->formatearVariante(
@@ -157,6 +174,7 @@ class CatalogoVideojuegosController extends Controller
                 'precio' => $opciones->min('precio'),
                 'precio_original' => $opciones->min('precio_original'),
                 'en_oferta' => $opciones->contains(fn ($opcion) => $opcion['promocion'] !== null),
+                'agotado' => ! $opciones->contains('disponible', true),
                 'plataformas' => $plataformas->join(' · '),
                 'formatos' => $formatos->join(' · '),
                 'variantes' => $opciones,
@@ -197,6 +215,7 @@ class CatalogoVideojuegosController extends Controller
         if ($variantes->isEmpty()) {
             return response()->json(['message' => 'Videojuego no encontrado.'], 404);
         }
+        $this->agregarDisponibilidad($variantes);
         $preciosPorVariante = $precios->paraVariantes($variantes);
         $opciones = $variantes->map(fn ($variante) => $this->formatearVariante(
             $variante,
@@ -234,7 +253,19 @@ class CatalogoVideojuegosController extends Controller
                 'vence' => $precio['vence'],
             ] : null,
             'fecha_disponibilidad' => $variante->fecha_disponibilidad,
+            'stock' => $variante->stock,
+            'disponible' => $variante->disponible,
         ];
+    }
+
+    private function agregarDisponibilidad($variantes): void
+    {
+        $stocks = app(InventarioService::class)->stocksPorVariante($variantes->pluck('id'));
+        $preventas = app(InventarioService::class)->preventas($variantes->pluck('id'));
+        foreach ($variantes as $variante) {
+            $variante->stock = (int) $stocks->get($variante->id, 0);
+            $variante->disponible = $variante->stock > 0 || $preventas->has($variante->id);
+        }
     }
     private function imagenUrl(?string $path): ?string
     {
