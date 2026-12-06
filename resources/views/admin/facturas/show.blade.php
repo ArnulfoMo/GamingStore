@@ -282,7 +282,9 @@
                     <div class="mb-3">
                         <small class="text-muted">Rango de facturación</small>
                         <p class="fw-semibold mb-0">
-                            #{{ $factura->rango_facturacion_id }}
+                            {{ $factura->rangoFacturacion->rango_inicial }}
+                            al
+                            {{ $factura->rangoFacturacion->rango_final }}
                         </p>
                     </div>
 
