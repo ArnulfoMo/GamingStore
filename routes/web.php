@@ -42,6 +42,9 @@ Route::middleware('auth')->group(function () {
     Route::resource('direcciones', DireccionController::class)->parameters(['direcciones' => 'direccion']);
     Route::patch('/direcciones/{direccion}/principal', [DireccionController::class, 'principal'])->name('direcciones.principal');
 
+    Route::get('/cliente/facturas', [FacturasController::class, 'clienteFacturas'])->name('facturas.index');
+    Route::get('/cliente/facturas/{id}', [FacturasController::class, 'verClienteFactura'])->name('facturas.show');
+
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('index');
         Route::resource('usuarios', UsuarioController::class)

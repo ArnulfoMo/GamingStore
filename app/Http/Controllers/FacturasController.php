@@ -107,4 +107,36 @@ class FacturasController extends Controller
     {
         //
     }
+
+    /**
+     * facturas clientes
+     * @return \Illuminate\Contracts\View\View
+     */
+    public function clienteFacturas()
+    {
+        $facturas = Facturas::with('venta')
+            ->whereHas('venta', function ($query) {
+                $query->where('usuario_id', auth()->id());
+            })
+            ->orderByDesc('fecha_emision')
+            ->paginate(10);
+
+        return view('cliente.facturas.index', compact('facturas'));
+    }
+
+    public function verClienteFactura($id)
+    {
+        $factura = Facturas::with([
+            'venta.detalles',
+            'venta.sucursal.direccion',
+            'rangoFacturacion'
+        ])
+        ->whereHas('venta', function ($query) {
+            $query->where('usuario_id', auth()->id());
+        })
+        ->findOrFail($id);
+
+        return view('cliente.facturas.show', compact('factura'));
+    }
+
 }

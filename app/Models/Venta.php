@@ -40,15 +40,15 @@ class Venta extends Model
 
     //PENDIENTEEEEE: descomentar las funciones de sucursal y empleado cuando ya existan los modelos
 
-    // public function empleado() 
-    // { 
-    //   return $this->belongsTo(Empleado::class, 'empleado_id'); 
-    //}
+     public function empleado() 
+     { 
+       return $this->belongsTo(Empleado::class, 'empleado_id'); 
+    }
 
-    // public function sucursal()
-    // {
-    //     return $this->belongsTo(Sucursal::class, 'sucursal_id');
-    // }
+     public function sucursal()
+     {
+         return $this->belongsTo(Sucursal::class, 'sucursal_id');
+     }
 
 
     public function detalles()  
