@@ -56,11 +56,20 @@ class CatalogoController extends Controller
                 'pv.id', 'pv.nombre_variante', 'pv.sku', 'pv.formato', 'pv.precio', 'pv.fecha_disponibilidad',
                 'pl.nombre as plataforma', 'e.nombre as edicion',
                 DB::raw('COALESCE(SUM(i.stock), 0) as stock'),
-                DB::raw('COUNT(i.id) as registros_inventario'),
             ]);
 
+        $clavesDisponibles = DB::table('claves_digitales')
+            ->whereIn('producto_variante_id', $variantes->where('formato', 2)->pluck('id'))
+            ->where('estado', 1)
+            ->select('producto_variante_id', DB::raw('COUNT(*) as cantidad'))
+            ->groupBy('producto_variante_id')
+            ->pluck('cantidad', 'producto_variante_id');
+
         $precios = $preciosPromocionales->paraVariantes($variantes);
-        $variantes->each(function ($variante) use ($precios) {
+        $variantes->each(function ($variante) use ($precios, $clavesDisponibles) {
+            $variante->stock = (int) $variante->formato === 2
+                ? (int) $clavesDisponibles->get($variante->id, 0)
+                : (int) $variante->stock;
             $precio = $precios[$variante->id] ?? ['precio' => (float) $variante->precio, 'precio_original' => (float) $variante->precio, 'promocion' => null, 'vence' => null];
             $variante->precio_original = $precio['precio_original'];
             $variante->precio = $precio['precio'];
