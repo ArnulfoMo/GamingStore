@@ -15,9 +15,11 @@
         : null;
     $disponibilidadPrimeraVariante = $fechaPrimeraVariante && $fechaPrimeraVariante->isFuture()
         ? 'Disponible desde '.$fechaPrimeraVariante->format('d/m/Y')
-        : ($primeraVariante && $primeraVariante->registros_inventario > 0
-            ? ($primeraVariante->stock > 0 ? 'En stock · '.$primeraVariante->stock.' unidades' : 'Agotado')
-            : 'Disponibilidad por confirmar');
+        : ($primeraVariante && $primeraVariante->stock > 0
+            ? ((int) $primeraVariante->formato === 2
+                ? $primeraVariante->stock.' claves disponibles'
+                : 'En stock · '.$primeraVariante->stock.' unidades')
+            : 'Agotado');
 @endphp
 
 <div class="game-detail-page">
@@ -122,12 +124,15 @@
                         @foreach ($variantes as $variante)
                             @php
                                 $formatoNombre = (int) $variante->formato === 2 ? 'Digital' : 'Físico';
-                                $stockRegistrado = (int) $variante->registros_inventario > 0;
-                                $stockDisponible = $stockRegistrado && (int) $variante->stock > 0;
+                                $stockDisponible = (int) $variante->stock > 0;
                                 $fechaVariante = $variante->fecha_disponibilidad ? \Illuminate\Support\Carbon::parse($variante->fecha_disponibilidad) : null;
                                 $disponibilidad = $fechaVariante && $fechaVariante->isFuture()
                                     ? 'Disponible desde '.$fechaVariante->format('d/m/Y')
-                                    : ($stockRegistrado ? ($stockDisponible ? 'En stock · '.$variante->stock.' unidades' : 'Agotado') : 'Disponibilidad por confirmar');
+                                    : ($stockDisponible
+                                        ? ((int) $variante->formato === 2
+                                            ? $variante->stock.' claves disponibles'
+                                            : 'En stock · '.$variante->stock.' unidades')
+                                        : 'Agotado');
                             @endphp
                             <option value="{{ $variante->id }}"
                                     data-price="{{ $variante->precio }}"
