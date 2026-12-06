@@ -18,7 +18,7 @@ class RegisterRequest extends FormRequest
             'gamertag' => ['required', 'string', 'max:50', 'regex:/\A[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]*\z/u', 'unique:users,gamertag'],
             'email' => ['required', 'email', 'max:254', 'unique:users,email'],
             'password' => [
-                'bail', 'required', 'string', 'min:15', 'max:72', 'confirmed',
+                'bail', 'required', 'string', 'min:8', 'max:72', 'confirmed',
                 function ($attribute, $value, $fail) {
                     if (strlen($value) > 72) {
                         $fail('La contraseña es demasiado larga. Reduce su longitud.');
@@ -49,7 +49,7 @@ class RegisterRequest extends FormRequest
             'email.unique' => 'Este correo electrónico ya está registrado.',
             'password.required' => 'Escribe una contraseña.',
             'password.string' => 'La contraseña debe ser texto.',
-            'password.min' => 'La contraseña debe tener al menos 15 caracteres.',
+            'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
             'password.max' => 'La contraseña no puede superar los 72 caracteres.',
             'password.confirmed' => 'Las contraseñas no coinciden.',
         ];
