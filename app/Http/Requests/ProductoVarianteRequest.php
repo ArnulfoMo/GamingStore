@@ -19,6 +19,8 @@ class ProductoVarianteRequest extends FormRequest
             ->where('id', $this->input('producto_id'))
             ->value('videojuego_id');
 
+        $skuRules = [$this->isMethod('POST') ? 'nullable' : 'required', 'string', 'max:80', Rule::unique('producto_variantes', 'sku')->ignore($this->route('variante'))];
+
         return [
             'producto_id' => ['required', 'exists:productos,id'],
             'plataforma_id' => ['nullable', 'exists:plataformas,id'],
@@ -27,7 +29,7 @@ class ProductoVarianteRequest extends FormRequest
                 'integer',
                 Rule::exists('ediciones', 'id')->where('videojuego_id', $videojuegoId),
             ],
-            'sku' => ['required', 'string', 'max:80', Rule::unique('producto_variantes', 'sku')->ignore($this->route('variante'))],
+            'sku' => $skuRules,
             'codigo_barras' => ['nullable', 'string', 'max:100'],
             'nombre_variante' => ['nullable', 'string', 'max:150'],
             'formato' => ['required', 'integer', 'in:1,2'],

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProductoVarianteRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ProductosVariantesController extends Controller
 {
@@ -44,6 +45,37 @@ class ProductosVariantesController extends Controller
     public function store(ProductoVarianteRequest $request)
     {
         $datos = $request->validated();
+        $datos['sku'] = trim((string) ($datos['sku'] ?? ''));
+
+        if ($datos['sku'] === '') {
+            $producto = DB::table('productos as p')
+                ->leftJoin('videojuegos as v', 'v.id', '=', 'p.videojuego_id')
+                ->where('p.id', $datos['producto_id'])
+                ->first(['p.nombre', 'v.nombre as videojuego']);
+            $plataforma = !empty($datos['plataforma_id'])
+                ? DB::table('plataformas')->where('id', $datos['plataforma_id'])->value('nombre')
+                : 'GENERAL';
+            $edicion = !empty($datos['edicion_id'])
+                ? DB::table('ediciones')->where('id', $datos['edicion_id'])->value('nombre')
+                : null;
+
+            $partes = [
+                'GS',
+                Str::upper(Str::slug($producto->videojuego ?: $producto->nombre)),
+                Str::upper(Str::slug($plataforma)),
+            ];
+            if ($edicion) {
+                $partes[] = Str::upper(Str::slug($edicion));
+            }
+            $partes[] = $datos['formato'] == 1 ? 'FISICO' : 'DIGITAL';
+
+            $base = substr(implode('-', array_filter($partes)), 0, 72);
+            $datos['sku'] = $base;
+            $sufijo = 2;
+            while (DB::table('producto_variantes')->where('sku', $datos['sku'])->exists()) {
+                $datos['sku'] = substr($base, 0, 79 - strlen((string) $sufijo)).'-'.$sufijo++;
+            }
+        }
 
         $id = DB::table('producto_variantes')->insertGetId($datos);
         return redirect()->route('admin.variantes.edit', $id)->with('success', 'Variante creada correctamente.');
@@ -68,18 +100,9 @@ class ProductosVariantesController extends Controller
 
     public function destroy(int $variante)
     {
-        $vinculada = DB::table('inventario')->where('producto_variante_id', $variante)->exists()
-            || DB::table('promocion_productos')->where('producto_variante_id', $variante)->exists()
-            || DB::table('detalle_ventas')->where('producto_variante_id', $variante)->exists()
-            || DB::table('detalle_compras')->where('producto_variante_id', $variante)->exists();
+        DB::table('producto_variantes')->where('id', $variante)->update(['activo' => 0]);
 
-        if ($vinculada) {
-            DB::table('producto_variantes')->where('id', $variante)->update(['activo' => 0]);
-            return redirect()->route('admin.variantes.index')->with('success', 'La variante tenía registros relacionados y fue desactivada.');
-        }
-
-        DB::table('producto_variantes')->where('id', $variante)->delete();
-        return redirect()->route('admin.variantes.index')->with('success', 'Variante eliminada correctamente.');
+        return redirect()->route('admin.variantes.index')->with('success', 'Variante desactivada correctamente.');
     }
 
     public function toggleStatus(int $variante)
