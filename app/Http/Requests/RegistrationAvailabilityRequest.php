@@ -18,7 +18,7 @@ class RegistrationAvailabilityRequest extends FormRequest
             'field' => ['required', 'string', Rule::in(['email', 'gamertag'])],
             'value' => $this->input('field') === 'email'
                 ? ['required', 'email', 'max:254']
-                : ['required', 'string', 'max:50'],
+                : ['required', 'string', 'max:50', 'regex:/\A[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]*\z/u'],
         ];
     }
 
@@ -32,6 +32,7 @@ class RegistrationAvailabilityRequest extends FormRequest
             'value.string' => 'El valor debe ser texto.',
             'value.email' => 'Introduce un correo electrónico válido.',
             'value.max' => 'El valor no puede superar los :max caracteres.',
+            'value.regex' => 'El gamertag debe comenzar con una letra o número y solo puede contener letras, números, espacios, puntos y guiones.',
         ];
     }
 }

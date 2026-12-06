@@ -15,7 +15,14 @@ class LoginRequest extends FormRequest
     {
         return [
             'email' => ['required', 'email', 'max:254'],
-            'password' => ['required', 'string'],
+            'password' => [
+                'bail', 'required', 'string', 'max:72',
+                function ($attribute, $value, $fail) {
+                    if (strlen($value) > 72 || str_contains($value, "\0")) {
+                        $fail('La contraseña no es válida.');
+                    }
+                },
+            ],
             'remember' => ['sometimes', 'boolean'],
         ];
     }
@@ -28,6 +35,7 @@ class LoginRequest extends FormRequest
             'email.max' => 'El correo no puede superar los 254 caracteres.',
             'password.required' => 'Escribe tu contraseña.',
             'password.string' => 'La contraseña debe ser texto.',
+            'password.max' => 'La contraseña no es válida.',
             'remember.boolean' => 'La opción de recordar sesión no es válida.',
         ];
     }

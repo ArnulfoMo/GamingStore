@@ -33,16 +33,16 @@
         <label class="form-label" for="password">Contraseña</label>
         <div class="input-icon">
             <i class="fas fa-lock" aria-hidden="true"></i>
-            <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" placeholder="Crea tu contraseña" autocomplete="new-password" minlength="8" aria-describedby="password-help" required>
+            <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" placeholder="Crea tu contraseña" autocomplete="new-password" minlength="15" maxlength="72" aria-describedby="password-help" required>
             <button class="toggle-pass" type="button" data-target="password" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>
         </div>
-        <small class="text-muted" id="password-help">Usa al menos 8 caracteres.</small>
+        <small class="text-muted" id="password-help">Usa al menos 15 caracteres. Puedes utilizar una frase con espacios.</small>
     </div>
     <div class="mb-4">
         <label class="form-label" for="password_confirmation">Confirmar contraseña</label>
         <div class="input-icon">
             <i class="fas fa-lock" aria-hidden="true"></i>
-            <input type="password" class="form-control" id="password_confirmation" name="password_confirmation" placeholder="Repite tu contraseña" autocomplete="new-password" minlength="8" required>
+            <input type="password" class="form-control" id="password_confirmation" name="password_confirmation" placeholder="Repite tu contraseña" autocomplete="new-password" minlength="15" maxlength="72" required>
             <button class="toggle-pass" type="button" data-target="password_confirmation" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>
         </div>
     </div>
