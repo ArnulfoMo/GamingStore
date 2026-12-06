@@ -40,6 +40,10 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $vista->with(compact('cantidadCarrito', 'cantidadDeseos'));
+
+            if (view()->exists('cliente.partials.carrito-flotante')) {
+                $vista->getFactory()->startPush('scripts', view('cliente.partials.carrito-flotante', compact('cantidadCarrito'))->render());
+            }
         });
     }
 }
