@@ -45,6 +45,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/cliente/facturas', [FacturasController::class, 'clienteFacturas'])->name('facturas.index');
     Route::get('/cliente/facturas/{id}', [FacturasController::class, 'verClienteFactura'])->name('facturas.show');
+    Route::get('/cliente/envios', [EnviosController::class, 'clienteEnvios'])->name('envios.index');
+    Route::get('/cliente/envios/{id}', [EnviosController::class, 'verClienteEnvio'])->name('envios.show');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('index');
